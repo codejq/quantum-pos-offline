@@ -1,0 +1,21 @@
+# Unit tests, including a live ZATCA developer-portal (sandbox) onboarding:
+# key + CSR, compliance CSID, three compliance documents, production CSID
+# and one reported invoice. Needs internet; no Android build.
+name: Tests
+
+on:
+  push:
+    paths: ['lib/**', 'test/**', 'pubspec.yaml', '.github/workflows/zatca.yml']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --reporter expanded
