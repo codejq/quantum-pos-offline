@@ -83,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _restore() async {
     final r = await FilePicker.pickFiles();
-    final path = r?.firstOrNull?.path;
+    final path = r.firstOrNull?.path;
     if (path == null || !mounted) return;
     if (!await confirm(context, tr('restore_confirm'))) return;
     final ok = await Db.restore(File(path));
@@ -101,7 +101,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The receipt logo is kept in the settings table, so backups include it.
   Future<void> _pickLogo() async {
     final r = await FilePicker.pickFiles(type: FileType.image);
-    final path = r?.firstOrNull?.path;
+    final path = r.firstOrNull?.path;
     if (path == null) return;
     final bytes = await File(path).readAsBytes();
     if (!mounted) return;
