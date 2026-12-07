@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -6,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'app_state.dart';
+import 'db.dart';
 import 'models.dart';
 import 'zatca.dart';
 
@@ -31,6 +33,15 @@ PdfPageFormat _format() {
   }
 }
 
+pw.MemoryImage? _logo() {
+  if (app.logo.isEmpty) return null;
+  try {
+    return pw.MemoryImage(base64.decode(app.logo));
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Builds the sale receipt as a PDF sized for the chosen paper.
 Future<Uint8List> receiptPdf(Sale s) async {
   final font = await _cairo();
@@ -41,6 +52,11 @@ Future<Uint8List> receiptPdf(Sale s) async {
   final small = pw.TextStyle(fontSize: roll ? 8 : 10);
   final bold = pw.TextStyle(fontSize: roll ? 9 : 11, fontWeight: pw.FontWeight.bold);
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: font, bold: font));
+  final logo = _logo();
+  // Phase 2: the QR signed when the sale was saved; otherwise Phase 1.
+  final signed = s.id == null || !app.zatcaEnabled ? null : await Db.zatcaDoc(s.id!, '388');
+  final qr = signed?['qr'] as String? ??
+      (app.zatcaEnabled ? zatcaQr(seller: app.storeName, vatNumber: app.taxNumber, sale: s) : null);
 
   pw.Widget row(String k, String v, {pw.TextStyle? st}) => pw.Row(children: [
         pw.Expanded(child: pw.Text(k, style: st ?? small)),
@@ -51,6 +67,13 @@ Future<Uint8List> receiptPdf(Sale s) async {
     pageFormat: roll ? fmt.copyWith(marginLeft: 6, marginRight: 6, marginTop: 8, marginBottom: 8) : fmt,
     textDirection: dir,
     build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+      if (logo != null)
+        pw.Center(
+          child: pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 4),
+            child: pw.Image(logo, height: roll ? 48 : 72, fit: pw.BoxFit.contain),
+          ),
+        ),
       pw.Text(app.storeName.isEmpty ? tr('app') : app.storeName,
           textAlign: pw.TextAlign.center, style: pw.TextStyle(font: title, fontSize: roll ? 14 : 20)),
       if (app.storeAddress.isNotEmpty) pw.Text(app.storeAddress, textAlign: pw.TextAlign.center, style: small),
@@ -71,6 +94,7 @@ Future<Uint8List> receiptPdf(Sale s) async {
       pw.Divider(thickness: 0.5),
       row(tr('subtotal'), app.money(s.subtotal)),
       if (s.discount > 0) row(tr('discount'), '- ${app.money(s.discount)}'),
+      if (s.service > 0) row(tr('service'), app.money(s.service)),
       if (s.tax > 0) row(tr('tax'), app.money(s.tax)),
       row(tr('total'), app.money(s.total), st: pw.TextStyle(fontSize: roll ? 11 : 14, fontWeight: pw.FontWeight.bold)),
       row('${tr('paid')} (${tr(s.method)})', app.money(s.paid)),
@@ -80,13 +104,14 @@ Future<Uint8List> receiptPdf(Sale s) async {
         pw.Text(app.receiptFooter, textAlign: pw.TextAlign.center, style: small),
       ],
       pw.SizedBox(height: 6),
-      if (app.zatcaEnabled)
+      if (qr != null)
         pw.Center(
           child: pw.BarcodeWidget(
             barcode: pw.Barcode.qrCode(),
-            data: zatcaQr(seller: app.storeName, vatNumber: app.taxNumber, sale: s),
-            width: roll ? 90 : 120,
-            height: roll ? 90 : 120,
+            data: qr,
+            // The signed Phase 2 code holds much more data: print it larger.
+            width: signed != null ? (roll ? 130 : 160) : (roll ? 90 : 120),
+            height: signed != null ? (roll ? 130 : 160) : (roll ? 90 : 120),
           ),
         )
       else

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,6 +13,7 @@ import '../strings.dart';
 import '../widgets.dart';
 import 'home.dart';
 import 'smtp.dart';
+import 'zatca.dart';
 
 const countries = <String, String>{
   // Flags shown next to country names.
@@ -94,6 +96,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     toast(context, tr('restored'));
     Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const HomeScreen()), (_) => false);
+  }
+
+  /// The receipt logo is kept in the settings table, so backups include it.
+  Future<void> _pickLogo() async {
+    final r = await FilePicker.pickFiles(type: FileType.image);
+    final path = r?.firstOrNull?.path;
+    if (path == null) return;
+    final bytes = await File(path).readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 512 * 1024) {
+      toast(context, tr('logo_too_big'));
+      return;
+    }
+    await app.set('logo', base64.encode(bytes));
+    setState(() {});
   }
 
   Future<void> _categories() async {
@@ -180,19 +197,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: Text(app.taxNumber.isEmpty ? '-' : app.taxNumber),
           onTap: () => _text('tax_number', tr('tax_number'), app.taxNumber),
         ),
-        if (app.country == 'SA')
+        if (app.country == 'SA') ...[
           ListTile(
             leading: Icon(Icons.qr_code_2_rounded, color: app.zatcaEnabled ? Colors.green.shade700 : null),
             title: Text(tr('zatca')),
-            subtitle: Text(tr(app.zatcaEnabled ? 'zatca_on' : 'zatca_off')),
+            subtitle: Text(tr(app.zatcaPhase2 ? 'zatca_on2' : app.zatcaEnabled ? 'zatca_on' : 'zatca_off')),
           ),
+          ListTile(
+            leading: Icon(Icons.cloud_sync_rounded, color: app.zatcaPhase2 ? Colors.green.shade700 : null),
+            title: Text(tr('zatca_phase2')),
+            subtitle: Text(app.zatcaPhase2
+                ? '${tr('zatca_connected')} • ${tr('zatca_env_${app.zatcaEnv}')}'
+                : tr('zatca_not_connected')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const ZatcaScreen()));
+              setState(() {});
+            },
+          ),
+        ],
         ListTile(
           leading: const Icon(Icons.discount_rounded),
           title: Text(tr('max_discount')),
           subtitle: Text('${app.number(app.maxDiscountPct)}%'),
           onTap: () => _text('max_discount', tr('max_discount'), app.number(app.maxDiscountPct), number: true),
         ),
+        ListTile(
+          leading: const Icon(Icons.room_service_rounded),
+          title: Text(tr('service_default')),
+          subtitle: Text('${app.number(app.servicePct)}%'),
+          onTap: () => _text('service_pct', tr('service_default'), app.number(app.servicePct), number: true),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.volume_up_rounded),
+          title: Text(tr('sounds')),
+          subtitle: Text(tr('sounds_hint')),
+          value: app.soundOn,
+          onChanged: (v) async {
+            await app.set('sound', v ? '1' : '0');
+            setState(() {});
+          },
+        ),
         _head(tr('printing')),
+        ListTile(
+          leading: app.logo.isEmpty
+              ? const Icon(Icons.image_rounded)
+              : Image.memory(base64.decode(app.logo), width: 40, height: 40, fit: BoxFit.contain),
+          title: Text(tr('logo')),
+          subtitle: Text(tr(app.logo.isEmpty ? 'logo_hint' : 'logo_change')),
+          onTap: _pickLogo,
+          trailing: app.logo.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: tr('logo_remove'),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: () async {
+                    await app.set('logo', '');
+                    setState(() {});
+                  },
+                ),
+        ),
         ListTile(
           leading: const Icon(Icons.receipt_rounded),
           title: Text(tr('paper')),

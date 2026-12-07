@@ -41,6 +41,7 @@ flutter:
   assets:
     - assets/fonts/Cairo.ttf
     - assets/fonts/Lalezar-Regular.ttf
+    - assets/sounds/
   fonts:
     - family: Cairo
       fonts:

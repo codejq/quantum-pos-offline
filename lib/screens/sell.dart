@@ -36,7 +36,11 @@ class Cart extends ChangeNotifier {
   double get service => r2((subtotal - discount).clamp(0, double.infinity) * servicePct / 100);
 
   void add(Product p, [double qty = 1, bool scanned = false]) {
-    scanned ? Sounds.scan() : Sounds.add();
+    if (scanned) {
+      Sounds.scan();
+    } else {
+      Sounds.add();
+    }
     final i = lines.indexWhere((l) => l.product.id == p.id);
     if (i >= 0) {
       lines[i].qty += qty;
@@ -519,16 +523,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   _applyDiscount();
                 },
               ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 96,
+                child: NumField(
+                  controller: _service,
+                  label: '${tr('service')} %',
+                  onChanged: (v) {
+                    cart.servicePct = (parseNum(v) ?? 0).clamp(0, 100).toDouble();
+                    cart.changed();
+                  },
+                ),
+              ),
             ]),
-            const SizedBox(height: 12),
-            NumField(
-              controller: _service,
-              label: '${tr('service')} %',
-              onChanged: (v) {
-                cart.servicePct = (parseNum(v) ?? 0).clamp(0, 100).toDouble();
-                cart.changed();
-              },
-            ),
             const SizedBox(height: 12),
             SegmentedButton<String>(
               segments: [

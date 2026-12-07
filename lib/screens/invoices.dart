@@ -6,6 +6,7 @@ import '../models.dart';
 import '../receipt.dart';
 import '../send.dart';
 import '../widgets.dart';
+import '../zatca/service.dart';
 
 class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key});
@@ -101,6 +102,8 @@ class InvoiceScreen extends StatefulWidget {
 
 class _InvoiceScreenState extends State<InvoiceScreen> {
   Sale? _s;
+  List<Map<String, Object?>> _docs = [];
+  bool _sending = false;
 
   @override
   void initState() {
@@ -111,14 +114,81 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Future<void> _load() async {
     final first = _s == null;
     final s = await Db.sale(widget.id);
-    if (mounted) setState(() => _s = s);
+    final docs = <Map<String, Object?>>[];
+    for (final t in ['388', '381']) {
+      final d = await Db.zatcaDoc(widget.id, t);
+      if (d != null) docs.add(d);
+    }
+    if (mounted) {
+      setState(() {
+        _s = s;
+        _docs = docs;
+      });
+    }
     if (first && s != null && widget.justSold && app.autoPrint) printReceipt(s);
   }
 
   Future<void> _void() async {
     if (!await confirm(context, tr('void_confirm'))) return;
     await Db.voidSale(widget.id);
+    // A signed invoice is cancelled with a credit note, never deleted.
+    final s = await Db.sale(widget.id);
+    if (s != null && _docs.any((d) => d['type'] == '388')) {
+      try {
+        await Zatca.sign(s, type: '381');
+      } catch (e) {
+        if (mounted) toast(context, 'ZATCA: $e');
+      }
+    }
     _load();
+  }
+
+  Future<void> _send(Map<String, Object?> d) async {
+    setState(() => _sending = true);
+    final st = await Zatca.send(d['id'] as int);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    toast(context, tr('zatca_$st'));
+    _load();
+  }
+
+  Widget _zatcaCard(Map<String, Object?> d) {
+    final st = d['status'] as String;
+    final color = switch (st) {
+      'reported' => Colors.green.shade700,
+      'rejected' => Theme.of(context).colorScheme.error,
+      _ => Colors.orange.shade800,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(st == 'reported' ? Icons.verified_rounded : Icons.cloud_upload_rounded, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('${tr(d['type'] == '381' ? 'credit_note' : 'zatca_invoice')} • ${tr('zatca_$st')}',
+                  style: TextStyle(fontWeight: FontWeight.bold, color: color)),
+            ),
+          ]),
+          if ((d['message'] as String? ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(d['message'] as String, style: const TextStyle(fontSize: 12)),
+            ),
+          if (st != 'reported') ...[
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              onPressed: _sending ? null : () => _send(d),
+              icon: _sending
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.send_rounded),
+              label: Text(tr('zatca_send')),
+            ),
+          ],
+        ]),
+      ),
+    );
   }
 
   @override
@@ -172,10 +242,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               const Divider(),
               KV(tr('subtotal'), app.money(s.subtotal)),
               if (s.discount > 0) KV(tr('discount'), '- ${app.money(s.discount)}'),
+              if (s.service > 0) KV(tr('service'), app.money(s.service)),
               if (s.tax > 0) KV(tr('tax'), app.money(s.tax)),
               KV(tr('total'), app.money(s.total), bold: true),
               KV(tr('paid'), app.money(s.paid)),
               if (s.due > 0.004) KV(tr('due'), app.money(s.due), bold: true, color: cs.error),
+              for (final d in _docs) ...[const SizedBox(height: 12), _zatcaCard(d)],
               const SizedBox(height: 20),
               Row(children: [
                 Expanded(
