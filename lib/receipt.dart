@@ -44,6 +44,7 @@ pw.MemoryImage? _logo() {
 
 /// Builds the sale receipt as a PDF sized for the chosen paper.
 Future<Uint8List> receiptPdf(Sale s) async {
+  if (app.paperSize == 'a4') return invoiceA4Pdf(s);
   final font = await _cairo();
   final title = await _title();
   final fmt = _format();
@@ -124,6 +125,185 @@ Future<Uint8List> receiptPdf(Sale s) async {
     ]),
   ));
   return doc.save();
+}
+
+/// The full invoice on an A4 page, whatever the receipt paper: store and
+/// customer details, an items table, totals and the ZATCA QR code.
+Future<Uint8List> invoiceA4Pdf(Sale s) async {
+  final font = await _cairo();
+  final title = await _title();
+  final logo = _logo();
+  final customer = s.partyId == null ? null : await Db.party(s.partyId!);
+  final signed = s.id == null || !app.zatcaEnabled ? null : await Db.zatcaDoc(s.id!, '388');
+  final qr = signed?['qr'] as String? ??
+      (app.zatcaEnabled ? zatcaQr(seller: app.storeName, vatNumber: app.taxNumber, sale: s) : null);
+  final heading = app.zatcaEnabled
+      ? tr('simplified_tax_invoice')
+      : (s.tax > 0 ? tr('tax_invoice') : tr('invoice'));
+
+  const accent = PdfColor.fromInt(0xFF1E3A5F);
+  const line = PdfColor.fromInt(0xFFD5DCE4);
+  const shade = PdfColor.fromInt(0xFFF3F6F9);
+  const small = pw.TextStyle(fontSize: 9, color: PdfColors.grey700);
+  const normal = pw.TextStyle(fontSize: 10);
+  const bold = pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold);
+  const head = pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white);
+
+  pw.Widget cell(String text, {int flex = 2, pw.TextStyle? style, bool num = false}) => pw.Expanded(
+        flex: flex,
+        child: pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(text, style: style ?? normal, textAlign: num ? pw.TextAlign.end : pw.TextAlign.start),
+        ),
+      );
+
+  pw.Widget itemRow(List<String> c, {pw.TextStyle? style, PdfColor? color}) => pw.Container(
+        decoration: pw.BoxDecoration(
+          color: color,
+          border: const pw.Border(bottom: pw.BorderSide(color: line, width: 0.5)),
+        ),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          cell(c[0], flex: 1, style: style),
+          cell(c[1], flex: 8, style: style),
+          cell(c[2], flex: 2, style: style, num: true),
+          cell(c[3], flex: 3, style: style, num: true),
+          cell(c[4], flex: 3, style: style, num: true),
+        ]),
+      );
+
+  pw.Widget total(String k, String v, {bool strong = false}) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: strong ? 6 : 3),
+        color: strong ? accent : null,
+        child: pw.Row(children: [
+          pw.Expanded(child: pw.Text(k, style: strong ? head.copyWith(fontSize: 11) : normal)),
+          pw.Text(v, style: strong ? head.copyWith(fontSize: 11) : normal),
+        ]),
+      );
+
+  pw.Widget info(String k, String v) => pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 2),
+        child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+          pw.Text('$k: ', style: small),
+          pw.Text(v, style: bold),
+        ]),
+      );
+
+  final store = app.storeName.isEmpty ? tr('app') : app.storeName;
+  final doc = pw.Document(theme: pw.ThemeData.withFont(base: font, bold: font), title: '$heading ${s.id}');
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.fromLTRB(36, 36, 36, 30),
+    textDirection: app.rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+    footer: (ctx) => pw.Container(
+      padding: const pw.EdgeInsets.only(top: 6),
+      decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: line, width: 0.5))),
+      child: pw.Row(children: [
+        pw.Expanded(child: pw.Text(app.receiptFooter, style: small)),
+        pw.Text(
+            tr('page_of').replaceAll('%1', '${ctx.pageNumber}').replaceAll('%2', '${ctx.pagesCount}'),
+            style: small),
+      ]),
+    ),
+    build: (_) => [
+      // Store on one side, the invoice title and number on the other.
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Expanded(
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            if (logo != null)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 6),
+                child: pw.Image(logo, height: 60, fit: pw.BoxFit.contain),
+              ),
+            pw.Text(store, style: pw.TextStyle(font: title, fontSize: 20, color: accent)),
+            if (app.storeAddress.isNotEmpty) pw.Text(app.storeAddress, style: small),
+            if (app.storePhone.isNotEmpty) pw.Text(app.storePhone, style: small),
+            if (app.taxNumber.isNotEmpty) pw.Text('${tr('tax_number')}: ${app.taxNumber}', style: small),
+          ]),
+        ),
+        pw.SizedBox(width: 20),
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+          pw.Text(heading, style: pw.TextStyle(font: title, fontSize: 22, color: accent)),
+          pw.SizedBox(height: 6),
+          info(tr('invoice'), '#${s.id}'),
+          info(tr('date'), app.dateTime(s.date)),
+          info(tr('method'), tr(s.method)),
+          if (s.voided)
+            pw.Container(
+              margin: const pw.EdgeInsets.only(top: 6),
+              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.red, width: 1.5)),
+              child: pw.Text(tr('voided'), style: pw.TextStyle(fontSize: 14, color: PdfColors.red)),
+            ),
+        ]),
+      ]),
+      pw.SizedBox(height: 14),
+      pw.Container(height: 2, color: accent),
+      pw.SizedBox(height: 12),
+      // Bill to.
+      pw.Container(
+        padding: const pw.EdgeInsets.all(10),
+        decoration: pw.BoxDecoration(color: shade, borderRadius: pw.BorderRadius.circular(4)),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text(tr('bill_to'), style: small),
+          pw.Text(customer?.name ?? s.partyName ?? tr('walk_in'), style: bold.copyWith(fontSize: 12)),
+          if ((customer?.phone ?? '').isNotEmpty) pw.Text('${tr('phone')}: ${customer!.phone}', style: normal),
+          if ((customer?.email ?? '').isNotEmpty) pw.Text('${tr('email')}: ${customer!.email}', style: normal),
+          if ((customer?.address ?? '').isNotEmpty) pw.Text('${tr('address')}: ${customer!.address}', style: normal),
+        ]),
+      ),
+      pw.SizedBox(height: 14),
+      // Items: rows of a Row, since pw.Table does not follow right-to-left.
+      itemRow(['#', tr('description'), tr('qty'), tr('unit_price'), tr('total')], style: head, color: accent),
+      for (var i = 0; i < s.items.length; i++)
+        itemRow([
+          '${i + 1}',
+          s.items[i].name,
+          app.number(s.items[i].qty),
+          app.money(s.items[i].price),
+          app.money(s.items[i].total),
+        ], color: i.isOdd ? shade : null),
+      pw.SizedBox(height: 14),
+      // Note and QR on one side, totals on the other.
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Expanded(
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            if ((s.note ?? '').isNotEmpty) ...[
+              pw.Text(tr('note'), style: small),
+              pw.Text(s.note!, style: normal),
+              pw.SizedBox(height: 10),
+            ],
+            if (qr != null)
+              pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: qr, width: 120, height: 120)
+            else
+              pw.BarcodeWidget(
+                  barcode: pw.Barcode.code128(), data: 'INV${s.id}', width: 140, height: 32, drawText: false),
+          ]),
+        ),
+        pw.SizedBox(width: 20),
+        pw.SizedBox(
+          width: 230,
+          child: pw.Column(children: [
+            total(tr('subtotal'), app.money(s.subtotal)),
+            if (s.discount > 0) total(tr('discount'), '- ${app.money(s.discount)}'),
+            if (s.service > 0) total(tr('service'), app.money(s.service)),
+            if (s.tax > 0)
+              total(app.taxRate > 0 ? '${tr('tax')} (${app.number(app.taxRate)}%)' : tr('tax'), app.money(s.tax)),
+            pw.SizedBox(height: 4),
+            total(tr('total'), app.money(s.total), strong: true),
+            pw.SizedBox(height: 4),
+            total('${tr('paid')} (${tr(s.method)})', app.money(s.paid)),
+            if (s.due > 0.004) total(tr('due'), app.money(s.due)),
+          ]),
+        ),
+      ]),
+    ],
+  ));
+  return doc.save();
+}
+
+Future<void> printInvoiceA4(Sale s) async {
+  final bytes = await invoiceA4Pdf(s);
+  await Printing.layoutPdf(onLayout: (_) async => bytes, name: 'invoice-${s.id}', format: PdfPageFormat.a4);
 }
 
 /// A generic A4 report: a title and sections of (label, value) rows.

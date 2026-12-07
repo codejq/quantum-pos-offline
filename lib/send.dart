@@ -21,9 +21,12 @@ const _smtpPasswordKey = 'smtp_password';
 Future<String?> smtpPassword() => _secure.read(key: _smtpPasswordKey);
 Future<void> setSmtpPassword(String v) => _secure.write(key: _smtpPasswordKey, value: v);
 
-Future<File> _invoiceFile(Sale s) async {
-  final f = File(p.join((await getTemporaryDirectory()).path, 'invoice-${s.id}.pdf'));
-  return f.writeAsBytes(await receiptPdf(s));
+/// The PDF format last chosen for sending: 'a4' or 'receipt'.
+bool get sendA4 => app.get('send_format', 'receipt') == 'a4';
+
+Future<File> _invoiceFile(Sale s, bool a4) async {
+  final f = File(p.join((await getTemporaryDirectory()).path, 'invoice-${s.id}${a4 ? '-a4' : ''}.pdf'));
+  return f.writeAsBytes(a4 ? await invoiceA4Pdf(s) : await receiptPdf(s));
 }
 
 String invoiceSummary(Sale s) {
@@ -37,8 +40,8 @@ String invoiceSummary(Sale s) {
 }
 
 /// Android share sheet with the PDF: WhatsApp, Gmail, Telegram, Drive, ...
-Future<void> shareInvoice(Sale s) async {
-  final f = await _invoiceFile(s);
+Future<void> shareInvoice(Sale s, {bool? a4}) async {
+  final f = await _invoiceFile(s, a4 ?? sendA4);
   await SharePlus.instance.share(ShareParams(
     files: [XFile(f.path, mimeType: 'application/pdf')],
     text: invoiceSummary(s),
@@ -101,7 +104,25 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
   await showModalBottomSheet(
     context: context,
     builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: StatefulBuilder(builder: (ctx, setSheet) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(children: [
+            Expanded(child: Text(tr('pdf_format'))),
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.receipt_long_rounded), label: Text(tr('receipt_pdf'))),
+                ButtonSegment(value: true, icon: const Icon(Icons.description_rounded), label: Text(tr('a4_invoice'))),
+              ],
+              selected: {sendA4},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) async {
+                await app.set('send_format', v.first ? 'a4' : 'receipt');
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
         ListTile(
           leading: const Icon(Icons.share_rounded),
           title: Text(tr('send_pdf')),
@@ -136,7 +157,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
                 to: to,
                 subject: '${app.storeName.isEmpty ? tr('app') : app.storeName} - ${tr('invoice')} #${s.id}',
                 body: invoiceSummary(s),
-                file: await _invoiceFile(s),
+                file: await _invoiceFile(s, sendA4),
               );
               if (context.mounted) toast(context, tr('sent'));
             } catch (e) {
@@ -144,7 +165,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
             }
           },
         ),
-      ]),
+      ])),
     ),
   );
 }

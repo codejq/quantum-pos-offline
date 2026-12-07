@@ -142,7 +142,10 @@ class WebServer {
       ..statusCode = code
       ..headers.contentType = ContentType.parse(type)
       ..headers.contentLength = body.length;
-    if (file != null) res.headers.set('Content-Disposition', 'attachment; filename="$file"');
+    // PDFs open in the browser tab, ready to print or save; other files download.
+    if (file != null) {
+      res.headers.set('Content-Disposition', '${type == 'application/pdf' ? 'inline' : 'attachment'}; filename="$file"');
+    }
     res.add(body);
     await res.close();
   }

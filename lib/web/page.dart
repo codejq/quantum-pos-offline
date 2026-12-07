@@ -439,6 +439,7 @@ views.sell = async () => {
     const again = await modal(t('sale_saved'), h('div', {},
       r.change > 0 ? h('p', { class: 'kv b green' }, h('span', {}, t('change')), h('span', {}, money(r.change))) : null,
       h('p', {}, h('a', { href: '/api/sale/pdf?id=' + r.id, target: '_blank' }, t('receipt_pdf')), '  ·  ',
+        h('a', { href: '/api/sale/pdf?a4=1&id=' + r.id, target: '_blank' }, t('a4_invoice')), '  ·  ',
         h('a', { href: '#/invoice/' + r.id }, t('invoice') + ' #' + r.id))),
       [[t('invoice'), 'invoice', 'light'], [t('new_sale'), 'new']]);
     if (again === 'invoice') go('#/invoice/' + r.id); else go('#/sell');
@@ -496,6 +497,7 @@ views.invoice = async (id) => {
     h('h2', {}, h('a', { href: '#/invoices' }, back()), t('invoice') + ' #' + s.id, s.voided ? h('span', { class: 'tag red' }, t('voided')) : null,
       h('span', { class: 'grow' }),
       h('a', { class: 'btn light', href: '/api/sale/pdf?id=' + s.id, target: '_blank' }, t('receipt_pdf')),
+      h('a', { class: 'btn light', href: '/api/sale/pdf?a4=1&id=' + s.id, target: '_blank' }, t('a4_invoice')),
       s.voided ? null : h('button', { class: 'danger', onclick: async () => {
         if (!await confirmBox(t('void_confirm'))) return;
         if (await run(() => api('/api/sale/void', { id: s.id }))) route();

@@ -65,7 +65,7 @@ class Api {
       case ('POST', '/api/sale/void'):
         return _void(_int(b['id']));
       case ('GET', '/api/sale/pdf'):
-        return _pdf(_int(q['id']));
+        return _pdf(_int(q['id']), a4: q['a4'] == '1');
       case ('POST', '/api/zatca/send'):
         return {'status': await Zatca.send(_int(b['id']))};
       // ---- customers and suppliers
@@ -152,10 +152,12 @@ class Api {
     return {'sales': r.sales, 'profit': r.gross, 'count': r.count, 'low': low.length};
   }
 
-  static Future<ApiFile> _pdf(int id) async {
+  static Future<ApiFile> _pdf(int id, {bool a4 = false}) async {
     final s = await Db.sale(id);
     if (s == null) throw ApiError(tr('not_found'), 404);
-    return ApiFile(await receiptPdf(s), 'application/pdf', 'invoice-${s.id}.pdf');
+    return a4
+        ? ApiFile(await invoiceA4Pdf(s), 'application/pdf', 'invoice-${s.id}-a4.pdf')
+        : ApiFile(await receiptPdf(s), 'application/pdf', 'invoice-${s.id}.pdf');
   }
 
   static Future<Object> _payment(Map<String, dynamic> b) async {

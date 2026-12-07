@@ -262,7 +262,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                      onPressed: () => printReceipt(s), icon: const Icon(Icons.print_rounded), label: Text(tr('print'))),
+                      onPressed: () => _print(s), icon: const Icon(Icons.print_rounded), label: Text(tr('print'))),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -281,5 +281,29 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               ],
             ]),
     );
+  }
+
+  /// Roll printers get a choice of the receipt or the full A4 invoice.
+  Future<void> _print(Sale s) async {
+    if (app.paperSize == 'a4') return printInvoiceA4(s);
+    final a4 = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.receipt_long_rounded),
+            title: Text(tr('print_receipt')),
+            onTap: () => Navigator.pop(ctx, false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_rounded),
+            title: Text(tr('print_a4')),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ]),
+      ),
+    );
+    if (a4 == null) return;
+    a4 ? await printInvoiceA4(s) : await printReceipt(s);
   }
 }
