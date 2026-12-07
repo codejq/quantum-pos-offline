@@ -111,6 +111,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_JSON_KEY }}
           packageName: com.quantumbilling.pos
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          whatsNewDirectory: distribution/whatsnew
           track: production
           status: completed
       - name: Clean up signing files
