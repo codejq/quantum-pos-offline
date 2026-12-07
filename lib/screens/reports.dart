@@ -16,6 +16,8 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   Period _period = Period.month();
   Report? _r;
+  List<(DateTime, double)> _series = [];
+  bool _monthly = false;
 
   @override
   void initState() {
@@ -25,7 +27,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> _load() async {
     final r = await Db.report(_period.from, _period.to);
-    if (mounted) setState(() => _r = r);
+    final s = await Db.series(_period.from, _period.to);
+    if (mounted) {
+      setState(() {
+        _r = r;
+        _series = s.$1;
+        _monthly = s.$2;
+      });
+    }
   }
 
   String get _range =>
@@ -95,6 +104,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     Expanded(
                         child: _Big(tr('net_profit'), app.money(r.net), r.net >= 0 ? Colors.green.shade700 : cs.error)),
                   ]),
+                  if (_series.length > 1)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Icon(Icons.bar_chart_rounded, color: cs.primary),
+                            const SizedBox(width: 6),
+                            Text(tr(_monthly ? 'sales_by_month' : 'sales_by_day'),
+                                style: Theme.of(context).textTheme.titleSmall),
+                          ]),
+                          const SizedBox(height: 10),
+                          SizedBox(height: 140, child: SalesBars(_series, monthly: _monthly)),
+                        ]),
+                      ),
+                    ),
                   for (final s in _sections(r))
                     Card(
                       child: Padding(

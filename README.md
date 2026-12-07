@@ -36,7 +36,7 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
   - Receivables and payables, stock value, top products and expenses by category.
   - Reports export to PDF.
 - **Backup and restore** of the whole database to a single file.
-- **Web access:** open the app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone) to view products, import or export them as Excel (.xlsx or CSV), and download a backup.
+- **Web access:** open the whole app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone): sell, invoices (receipt PDF, void, ZATCA send), products with Excel (.xlsx or CSV) import and export, customers and suppliers with payments and statements, purchases, expenses, reports and the main settings, plus a backup download.
 
 ### Roadmap
 

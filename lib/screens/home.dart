@@ -12,6 +12,7 @@ import 'purchases.dart';
 import 'reports.dart';
 import 'sell.dart';
 import 'settings.dart';
+import 'web.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,7 +23,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Report? _today;
-  List<(DateTime, double)> _week = [];
   int _low = 0;
 
   @override
@@ -34,12 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     final p = Period.today();
     final r = await Db.report(p.from, p.to);
-    final w = await Db.daily(7);
     final low = await Db.products(lowOnly: true);
     if (!mounted) return;
     setState(() {
       _today = r;
-      _week = w;
       _low = low.length;
     });
   }
@@ -50,9 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     // Each module gets its own colour so the grid is easy to scan.
     final tiles = <(IconData, Color, String, Widget)>[
       (Icons.point_of_sale_rounded, const Color(0xFF1565C0), 'sell', const SellScreen()),
@@ -63,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
       (Icons.shopping_cart_checkout_rounded, const Color(0xFFEF6C00), 'purchases', const PurchasesScreen()),
       (Icons.account_balance_wallet_rounded, const Color(0xFFD81B60), 'expenses', const ExpensesScreen()),
       (Icons.insights_rounded, const Color(0xFF2E7D32), 'reports', const ReportsScreen()),
+      (Icons.computer_rounded, const Color(0xFF00838F), 'web', const WebScreen()),
       (Icons.tune_rounded, const Color(0xFF546E7A), 'settings', const SettingsScreen()),
     ];
     return Scaffold(
@@ -125,22 +122,6 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(children: [
-                if (_week.isNotEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Icon(Icons.bar_chart_rounded, color: cs.primary),
-                          const SizedBox(width: 6),
-                          Text(tr('last_7_days'), style: Theme.of(context).textTheme.titleSmall),
-                        ]),
-                        const SizedBox(height: 10),
-                        SizedBox(height: 120, child: _Bars(_week)),
-                      ]),
-                    ),
-                  ),
-                const SizedBox(height: 12),
                 GridView.count(
                   crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 5 : 3,
                   shrinkWrap: true,
@@ -211,44 +192,5 @@ class _Stat extends StatelessWidget {
         ),
       ]),
     );
-  }
-}
-/// A small bar chart of daily sales.
-class _Bars extends StatelessWidget {
-  const _Bars(this.data);
-  final List<(DateTime, double)> data;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final max = data.map((e) => e.$2).fold<double>(0, (a, b) => b > a ? b : a);
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      for (final d in data)
-        Expanded(
-          child: Tooltip(
-            message: app.money(d.$2),
-            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-              Flexible(
-                child: FractionallySizedBox(
-                  heightFactor: max == 0 ? 0.02 : (d.$2 / max).clamp(0.02, 1.0),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [Color(0xFF1565C0), Color(0xFF64B5F6)],
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text('${d.$1.day}', style: Theme.of(context).textTheme.labelSmall),
-            ]),
-          ),
-        ),
-    ]);
   }
 }

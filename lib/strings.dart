@@ -20,6 +20,9 @@ class S {
     return (i >= 0 && i < row.length && row[i].isNotEmpty) ? row[i] : row[0];
   }
 
+  /// Every string in [lang] (English where a translation is missing), for the web page.
+  static Map<String, String> all(String lang) => {for (final k in _t.keys) k: t(lang, k)};
+
   static const _t = <String, List<String>>{
     //            en, ar, es, fr, it, zh
     'app': ['Quantum POS', 'كوانتم نقاط البيع', 'Quantum POS', 'Quantum POS', 'Quantum POS', 'Quantum POS'],
@@ -300,6 +303,15 @@ class S {
     'import_bad_file': ['This file cannot be read. Use an .xlsx or .csv file (up to 20 MB).', 'تعذرت قراءة الملف. استخدم ملف ‎.xlsx أو ‎.csv (حتى 20 ميجابايت).', 'No se puede leer el archivo. Usa un archivo .xlsx o .csv (hasta 20 MB).', 'Ce fichier est illisible. Utilisez un fichier .xlsx ou .csv (20 Mo maximum).', 'Impossibile leggere il file. Usa un file .xlsx o .csv (fino a 20 MB).', '无法读取此文件。请使用 .xlsx 或 .csv 文件（最大 20 MB）。'],
     'import_row_no_name': ['Row {n}: no name', 'الصف {n}: لا يوجد اسم', 'Fila {n}: sin nombre', 'Ligne {n} : pas de nom', 'Riga {n}: nessun nome', '第 {n} 行：没有名称'],
     'import_row_bad_number': ['Row {n}: {col} is not a number', 'الصف {n}: {col} ليس رقماً', 'Fila {n}: {col} no es un número', 'Ligne {n} : {col} n’est pas un nombre', 'Riga {n}: {col} non è un numero', '第 {n} 行：{col} 不是数字'],
+    'sales_by_day': ['Sales by day', 'المبيعات حسب اليوم', 'Ventas por día', 'Ventes par jour', 'Vendite per giorno', '每日销售额'],
+    'sales_by_month': ['Sales by month', 'المبيعات حسب الشهر', 'Ventas por mes', 'Ventes par mois', 'Vendite per mese', '每月销售额'],
+    'from': ['From', 'من', 'Desde', 'Du', 'Dal', '从'],
+    'to': ['To', 'إلى', 'Hasta', 'Au', 'Al', '至'],
+    'edit': ['Edit', 'تعديل', 'Editar', 'Modifier', 'Modifica', '编辑'],
+    'back': ['Back', 'رجوع', 'Atrás', 'Retour', 'Indietro', '返回'],
+    'saved': ['Saved', 'تم الحفظ', 'Guardado', 'Enregistré', 'Salvato', '已保存'],
+    'receipt_pdf': ['Receipt PDF', 'الإيصال PDF', 'Recibo PDF', 'Reçu PDF', 'Ricevuta PDF', '收据 PDF'],
+    'web_settings_hint': ['Language, printing, logo, email and ZATCA are set on the phone.', 'اللغة والطباعة والشعار والبريد وزاتكا تُضبط من الهاتف.', 'El idioma, la impresión, el logotipo, el correo y ZATCA se configuran en el teléfono.', 'La langue, l’impression, le logo, l’e-mail et la ZATCA se règlent sur le téléphone.', 'Lingua, stampa, logo, e-mail e ZATCA si impostano sul telefono.', '语言、打印、标志、邮件和 ZATCA 请在手机上设置。'],
     'import_row_failed': ['Row {n}: not saved:', 'الصف {n}: لم يُحفظ:', 'Fila {n}: no guardada:', 'Ligne {n} : non enregistrée :', 'Riga {n}: non salvata:', '第 {n} 行：未保存：'],
   };
 }

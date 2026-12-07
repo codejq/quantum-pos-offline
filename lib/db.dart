@@ -403,7 +403,25 @@ class Db {
     );
   }
 
-  /// Daily totals for the last [days] days (oldest first), for the dashboard chart.
+  /// Sales totals across [from]..[to] (to exclusive): one bar a day for up to
+  /// 62 days, otherwise one a month. Returns (bucket start, total, monthly).
+  static Future<(List<(DateTime, double)>, bool)> series(DateTime from, DateTime to) async {
+    final monthly = to.difference(from).inDays > 62;
+    final len = monthly ? 7 : 10;
+    final rows = await (await db).rawQuery(
+        'SELECT substr(date,1,$len) d, SUM(total) t FROM sales WHERE voided=0 AND date>=? AND date<? GROUP BY d',
+        [from.toIso8601String(), to.toIso8601String()]);
+    final m = {for (final r in rows) r['d'] as String: (r['t'] as num?)?.toDouble() ?? 0};
+    final out = <(DateTime, double)>[];
+    var d = monthly ? DateTime(from.year, from.month) : DateTime(from.year, from.month, from.day);
+    while (d.isBefore(to) && out.length < 400) {
+      out.add((d, m[d.toIso8601String().substring(0, len)] ?? 0));
+      d = monthly ? DateTime(d.year, d.month + 1) : DateTime(d.year, d.month, d.day + 1);
+    }
+    return (out, monthly);
+  }
+
+  /// Daily totals for the last [days] days (oldest first).
   static Future<List<(DateTime, double)>> daily(int days) async {
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));

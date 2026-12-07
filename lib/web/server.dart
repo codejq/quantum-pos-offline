@@ -9,6 +9,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
 import '../db.dart';
+import 'api.dart';
 import 'page.dart';
 import 'products_io.dart';
 
@@ -108,8 +109,6 @@ class WebServer {
         case ('POST', '/api/logout'):
           _tokens.remove(_token(q));
           return await _json(q, 200, {'ok': true});
-        case ('GET', '/api/products'):
-          return await _products(q);
         case ('GET', '/api/products.xlsx'):
           return await _send(q, 200, await exportProducts(),
               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -119,7 +118,7 @@ class WebServer {
         case ('GET', '/api/backup'):
           return await _backup(q);
       }
-      return await _json(q, 404, {'error': 'not_found'});
+      return await _api(q);
     } catch (e) {
       try {
         await _json(q, 500, {'error': '$e'});
@@ -161,18 +160,14 @@ class WebServer {
   }
 
   static Future<void> _page(HttpRequest q) {
-    final keys = [
-      'products', 'search', 'name', 'barcode', 'category', 'price', 'cost', 'stock', 'unit', //
-      'web_login', 'web_login_btn', 'web_pin', 'web_bad_pin', 'web_locked', 'web_error',
-      'export_excel', 'import_excel', 'import_hint', 'import_done', 'importing',
-      'download_backup', 'web_logout', 'web_count',
-    ];
-    final t = {for (final k in keys) k: tr(k), 'store': app.storeName, 'app': tr('app')};
+    // The strings and shop settings go into the page so even sign-in is translated.
+    // "<" is escaped so no store name can close the script element.
+    final meta = jsonEncode(Api.meta()).replaceAll('<', '\\u003c');
     final html = webPage
         .replaceAll('__LANG__', app.lang)
         .replaceAll('__DIR__', app.rtl ? 'rtl' : 'ltr')
         .replaceAll('__TITLE__', const HtmlEscape().convert('${app.storeName} • ${tr('app')}'))
-        .replaceAll('__T__', jsonEncode(t).replaceAll('<', r'<'));
+        .replaceAll('__META__', meta);
     return _send(q, 200, utf8.encode(html), 'text/html; charset=utf-8');
   }
 
@@ -199,22 +194,25 @@ class WebServer {
     return _json(q, 200, {'ok': true});
   }
 
-  static Future<void> _products(HttpRequest q) async {
-    final ps = await Db.products();
-    return _json(q, 200, [
-      for (final p in ps)
-        {
-          'id': p.id,
-          'name': p.name,
-          'barcode': p.barcode ?? '',
-          'category': p.category ?? '',
-          'price': p.price,
-          'cost': p.cost,
-          'stock': p.stock,
-          'unit': p.unit ?? '',
-          'low': p.isLow,
-        }
-    ]);
+  /// Everything else: the app's actions as JSON (see [Api]).
+  static Future<void> _api(HttpRequest q) async {
+    Map<String, dynamic> body = const {};
+    if (q.method == 'POST') {
+      try {
+        body = Api.decode(await _body(q));
+      } catch (_) {
+        return _json(q, 400, {'error': tr('invalid')});
+      }
+    }
+    final Object? result;
+    try {
+      result = await Api.handle(q.method, q.uri.path, q.uri.queryParameters, body);
+    } on ApiError catch (e) {
+      return _json(q, e.code, {'error': e.message});
+    }
+    if (result == null) return _json(q, 404, {'error': 'not_found'});
+    if (result is ApiFile) return _send(q, 200, result.bytes, result.type, file: result.name);
+    return _json(q, 200, result);
   }
 
   static Future<void> _import(HttpRequest q) async {

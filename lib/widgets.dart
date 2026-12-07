@@ -219,3 +219,49 @@ class KV extends StatelessWidget {
     );
   }
 }
+
+/// A bar chart of sales: one bar a day, or a month when [monthly].
+class SalesBars extends StatelessWidget {
+  const SalesBars(this.data, {super.key, this.monthly = false});
+  final List<(DateTime, double)> data;
+  final bool monthly;
+
+  String _when(DateTime d) => monthly ? '${d.year}/${d.month}' : app.date(d);
+
+  @override
+  Widget build(BuildContext context) {
+    final max = data.map((e) => e.$2).fold<double>(0, (a, b) => b > a ? b : a);
+    // Label every bar when they fit, otherwise every few.
+    final every = data.length <= 16 ? 1 : (data.length / 8).ceil();
+    final thin = data.length > 20;
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      for (var i = 0; i < data.length; i++)
+        Expanded(
+          child: Tooltip(
+            message: '${_when(data[i].$1)}  ${app.money(data[i].$2)}',
+            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              Flexible(
+                child: FractionallySizedBox(
+                  heightFactor: max == 0 ? 0.02 : (data[i].$2 / max).clamp(0.02, 1.0),
+                  child: Container(
+                    margin: EdgeInsets.symmetric(horizontal: thin ? 1 : 4),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [Color(0xFF1565C0), Color(0xFF64B5F6)],
+                      ),
+                      borderRadius: BorderRadius.circular(thin ? 2 : 6),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(i % every == 0 ? '${monthly ? data[i].$1.month : data[i].$1.day}' : '',
+                  maxLines: 1, style: Theme.of(context).textTheme.labelSmall),
+            ]),
+          ),
+        ),
+    ]);
+  }
+}

@@ -94,7 +94,8 @@ void main() {
     final page = await call('GET', '/');
     expect(page.$1, 200);
     expect(page.$2, contains('<html'));
-    expect(page.$2, isNot(contains('__T__')));
+    expect(page.$2, isNot(contains('__META__')));
+    expect(page.$2, contains('views.sell'));
 
     expect((await call('GET', '/api/products')).$1, 401);
     expect((await call('GET', '/api/backup')).$1, 401);
