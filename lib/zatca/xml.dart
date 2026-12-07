@@ -240,7 +240,7 @@ Signed signDoc(ZDoc d, ZSeller s, ZKey key, ZCert cert, {DateTime? signingTime})
     ..._tlv(1, utf8.encode(s.name)),
     ..._tlv(2, utf8.encode(s.vat)),
     ..._tlv(3, utf8.encode('${d.date}T${d.time}')),
-    ..._tlv(4, utf8.encode(_a(d.totalWithTax))),
+    ..._tlv(4, utf8.encode(_a(d.totalWithTax + d.rounding))), // amount due (BT-115)
     ..._tlv(5, utf8.encode(_a(d.tax))),
     ..._tlv(6, utf8.encode(hash)),
     ..._tlv(7, utf8.encode(sig)),
