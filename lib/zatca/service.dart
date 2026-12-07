@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../app_state.dart';
@@ -18,6 +19,9 @@ class Zatca {
   static const _store = FlutterSecureStorage();
   static const _credsKey = 'zatca_creds';
   static ZCreds? _creds;
+
+  /// Ticks whenever a document's status changes, so open screens can reload.
+  static final changes = ValueNotifier<int>(0);
 
   static Future<ZCreds?> creds() async {
     if (_creds != null) return _creds;
@@ -120,6 +124,14 @@ class Zatca {
 
   /// Reports one stored document. Returns the status shown to the user.
   static Future<String> send(int docId) async {
+    try {
+      return await _send(docId);
+    } finally {
+      changes.value++;
+    }
+  }
+
+  static Future<String> _send(int docId) async {
     final rows = await (await Db.db).query('zatca_docs', where: 'id=?', whereArgs: [docId]);
     if (rows.isEmpty) return 'pending';
     final d = rows.first;

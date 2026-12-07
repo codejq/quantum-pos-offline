@@ -46,7 +46,14 @@ class _ZatcaScreenState extends State<ZatcaScreen> {
   @override
   void initState() {
     super.initState();
+    Zatca.changes.addListener(_count);
     _count();
+  }
+
+  @override
+  void dispose() {
+    Zatca.changes.removeListener(_count);
+    super.dispose();
   }
 
   Future<void> _count() async {

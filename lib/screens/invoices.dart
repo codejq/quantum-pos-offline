@@ -104,15 +104,25 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Sale? _s;
   List<Map<String, Object?>> _docs = [];
   bool _sending = false;
+  bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
+    Zatca.changes.addListener(_load);
     _load();
   }
 
+  @override
+  void dispose() {
+    Zatca.changes.removeListener(_load);
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    final first = _s == null;
+    // Reloads can overlap (a background ZATCA send), so print only once.
+    final first = !_loaded;
+    _loaded = true;
     final s = await Db.sale(widget.id);
     final docs = <Map<String, Object?>>[];
     for (final t in ['388', '381']) {

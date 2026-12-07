@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -310,7 +311,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _head(tr('about')),
         ListTile(
           leading: const Icon(Icons.info_outline_rounded),
-          title: Text('${tr('app')} 0.1'),
+          title: FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (_, v) => Text('${tr('app')} ${v.data?.version ?? ''}'),
+          ),
           subtitle: Text(tr('license')),
         ),
         const ListTile(
