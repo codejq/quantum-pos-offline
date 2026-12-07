@@ -16,7 +16,9 @@ class BlueBar extends AppBar {
       : super(
           foregroundColor: Colors.white,
           backgroundColor: Colors.transparent,
-          flexibleSpace: const DecoratedBox(decoration: BoxDecoration(gradient: blueGradient)),
+          // SizedBox.expand: a DecoratedBox without a child would be zero-sized.
+          flexibleSpace: const SizedBox.expand(
+              child: DecoratedBox(decoration: BoxDecoration(gradient: blueGradient))),
         );
 }
 

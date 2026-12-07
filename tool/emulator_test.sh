@@ -52,6 +52,8 @@ back
 tap "Reports" && sleep 3
 shot 07-reports
 back
+# The Settings tile sits under the "New sale" button: scroll it into view first.
+adb shell input swipe 540 1700 540 900 400; sleep 2
 tap "Settings" && sleep 2
 shot 08-settings
 
