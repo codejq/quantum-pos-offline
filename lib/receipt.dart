@@ -42,6 +42,10 @@ pw.MemoryImage? _logo() {
   }
 }
 
+/// A deduction: "- $ 1.00" left to right; "-1.00 ر.س" in Arabic, where a
+/// separate minus sign ends up on the wrong side of the amount.
+String _minus(double v) => app.rtl ? app.money(-v) : '- ${app.money(v)}';
+
 /// Builds the sale receipt as a PDF sized for the chosen paper.
 Future<Uint8List> receiptPdf(Sale s) async {
   if (app.paperSize == 'a4') return invoiceA4Pdf(s);
@@ -94,7 +98,7 @@ Future<Uint8List> receiptPdf(Sale s) async {
       ],
       pw.Divider(thickness: 0.5),
       row(tr('subtotal'), app.money(s.subtotal)),
-      if (s.discount > 0) row(tr('discount'), '- ${app.money(s.discount)}'),
+      if (s.discount > 0) row(tr('discount'), _minus(s.discount)),
       if (s.service > 0) row(tr('service'), app.money(s.service)),
       if (s.tax > 0) row(tr('tax'), app.money(s.tax)),
       row(tr('total'), app.money(s.total), st: pw.TextStyle(fontSize: roll ? 11 : 14, fontWeight: pw.FontWeight.bold)),
@@ -147,7 +151,8 @@ Future<Uint8List> invoiceA4Pdf(Sale s) async {
   const small = pw.TextStyle(fontSize: 9, color: PdfColors.grey700);
   const normal = pw.TextStyle(fontSize: 10);
   const bold = pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold);
-  const head = pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white);
+  // Wider word gaps: Arabic words such as "سعر الوحدة" otherwise run together.
+  const head = pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white, wordSpacing: 1.8);
 
   pw.Widget cell(String text, {int flex = 2, pw.TextStyle? style, bool num = false}) => pw.Expanded(
         flex: flex,
@@ -199,9 +204,10 @@ Future<Uint8List> invoiceA4Pdf(Sale s) async {
       decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: line, width: 0.5))),
       child: pw.Row(children: [
         pw.Expanded(child: pw.Text(app.receiptFooter, style: small)),
-        pw.Text(
-            tr('page_of').replaceAll('%1', '${ctx.pageNumber}').replaceAll('%2', '${ctx.pagesCount}'),
-            style: small),
+        // Word and numbers apart: mixed in one Arabic text, the spaces collapse.
+        pw.Text(tr('page'), style: small),
+        pw.SizedBox(width: 4),
+        pw.Text('${ctx.pageNumber} / ${ctx.pagesCount}', style: small, textDirection: pw.TextDirection.ltr),
       ]),
     ),
     build: (_) => [
@@ -284,7 +290,7 @@ Future<Uint8List> invoiceA4Pdf(Sale s) async {
           width: 230,
           child: pw.Column(children: [
             total(tr('subtotal'), app.money(s.subtotal)),
-            if (s.discount > 0) total(tr('discount'), '- ${app.money(s.discount)}'),
+            if (s.discount > 0) total(tr('discount'), _minus(s.discount)),
             if (s.service > 0) total(tr('service'), app.money(s.service)),
             if (s.tax > 0)
               total(app.taxRate > 0 ? '${tr('tax')} (${app.number(app.taxRate)}%)' : tr('tax'), app.money(s.tax)),

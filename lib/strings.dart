@@ -320,7 +320,7 @@ class S {
     'bill_to': ['Bill to', 'فاتورة إلى', 'Facturar a', 'Facturé à', 'Intestata a', '开票给'],
     'unit_price': ['Unit price', 'سعر الوحدة', 'Precio unitario', 'Prix unitaire', 'Prezzo unitario', '单价'],
     'description': ['Description', 'الوصف', 'Descripción', 'Désignation', 'Descrizione', '描述'],
-    'page_of': ['Page %1 of %2', 'صفحة %1 من %2', 'Página %1 de %2', 'Page %1 sur %2', 'Pagina %1 di %2', '第 %1 页，共 %2 页'],
+    'page': ['Page', 'صفحة', 'Página', 'Page', 'Pagina', '页码'],
     'web_settings_hint': ['Language, printing, logo, email and ZATCA are set on the phone.', 'اللغة والطباعة والشعار والبريد وزاتكا تُضبط من الهاتف.', 'El idioma, la impresión, el logotipo, el correo y ZATCA se configuran en el teléfono.', 'La langue, l’impression, le logo, l’e-mail et la ZATCA se règlent sur le téléphone.', 'Lingua, stampa, logo, e-mail e ZATCA si impostano sul telefono.', '语言、打印、标志、邮件和 ZATCA 请在手机上设置。'],
     'import_row_failed': ['Row {n}: not saved:', 'الصف {n}: لم يُحفظ:', 'Fila {n}: no guardada:', 'Ligne {n} : non enregistrée :', 'Riga {n}: non salvata:', '第 {n} 行：未保存：'],
   };
