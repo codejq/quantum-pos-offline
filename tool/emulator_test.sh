@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Installs the APK on the CI emulator, walks through the main screens by
+# tapping visible text, and saves screenshots to screenshots/.
+set -u
+APK="$1"
+PKG=com.quantumbilling.pos
+OUT=screenshots
+mkdir -p "$OUT"
+
+adb install -r "$APK"
+adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity"
+sleep 12
+
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
+
+# Tap the centre of the first UI node whose text or content-desc contains $1.
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  local b
+  b=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want = sys.argv[1]
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    if want in (n.get('text') or '') or want in (n.get('content-desc') or ''):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  if [ -z "$b" ]; then echo "not found: $1"; return 1; fi
+  adb shell input tap $b
+  sleep 2
+}
+
+back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+
+shot 01-onboarding
+tap "Start" && sleep 4
+shot 02-home
+tap "New sale" && sleep 3
+tap "Orange juice"; tap "Orange juice"; tap "Milk 1 L"; tap "Bread"
+shot 03-sell
+tap "Checkout" && sleep 2
+shot 04-checkout
+tap "Pay" && sleep 4
+shot 05-invoice
+back; back
+tap "Products" && sleep 2
+shot 06-products
+back
+tap "Reports" && sleep 3
+shot 07-reports
+back
+tap "Settings" && sleep 2
+shot 08-settings
+
+# Fail the job if the app crashed at any point.
+if adb logcat -d | grep -q "FATAL EXCEPTION"; then
+  adb logcat -d | grep -A 30 "FATAL EXCEPTION" | head -80
+  exit 1
+fi
+echo done

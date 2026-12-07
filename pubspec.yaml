@@ -1,0 +1,50 @@
+name: quantum_pos
+description: Quantum POS - free offline point of sale, inventory and simple accounting.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  # Lower bounds only: CI resolves the newest compatible versions and
+  # uploads pubspec.lock; pin from it once the first build is green.
+  sqflite: ">=2.3.0"
+  path: ">=1.9.0"
+  path_provider: ">=2.1.0"
+  pdf: ">=3.11.0"
+  printing: ">=5.13.0"
+  mobile_scanner: ">=5.0.0"
+  share_plus: ">=11.0.0"
+  file_picker: ">=8.0.0"
+  url_launcher: ">=6.3.0"
+  mailer: ">=6.1.0"
+  flutter_secure_storage: ">=9.2.0"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ">=4.0.0"
+  flutter_launcher_icons: ">=0.14.1"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/Cairo.ttf
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo.ttf
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: "#0E7468"
+  adaptive_icon_foreground: assets/icon/icon_fg.png
+  min_sdk_android: 24

@@ -1,0 +1,550 @@
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+import '../db.dart';
+import '../models.dart';
+import '../widgets.dart';
+import 'invoices.dart';
+import 'parties.dart';
+import 'products.dart';
+import 'scanner.dart';
+
+class CartLine {
+  final Product product;
+  double qty;
+  double price;
+  CartLine(this.product, {this.qty = 1}) : price = product.price;
+  double get total => qty * price;
+}
+
+class Cart extends ChangeNotifier {
+  final lines = <CartLine>[];
+  double discountValue = 0;
+  bool discountPct = false;
+  Party? customer;
+
+  /// The discount as an amount, capped by the max-discount setting.
+  double get discount {
+    final a = discountPct ? subtotal * discountValue / 100 : discountValue;
+    return r2(a.clamp(0, subtotal * app.maxDiscountPct / 100).toDouble());
+  }
+
+  void add(Product p, [double qty = 1]) {
+    final i = lines.indexWhere((l) => l.product.id == p.id);
+    if (i >= 0) {
+      lines[i].qty += qty;
+    } else {
+      lines.add(CartLine(p, qty: qty));
+    }
+    notifyListeners();
+  }
+
+  void setQty(CartLine l, double q) {
+    if (q <= 0) {
+      lines.remove(l);
+    } else {
+      l.qty = q;
+    }
+    notifyListeners();
+  }
+
+  void clear() {
+    lines.clear();
+    discountValue = 0;
+    discountPct = false;
+    customer = null;
+    notifyListeners();
+  }
+
+  void changed() => notifyListeners();
+
+  double get count => lines.fold(0, (a, l) => a + l.qty);
+  double get subtotal => r2(lines.fold(0.0, (a, l) => a + l.total));
+  (double, double) get taxTotal => app.applyTax((subtotal - discount).clamp(0, double.infinity).toDouble());
+  double get tax => taxTotal.$1;
+  double get total => taxTotal.$2;
+}
+
+class SellScreen extends StatefulWidget {
+  const SellScreen({super.key});
+
+  @override
+  State<SellScreen> createState() => _SellScreenState();
+}
+
+class _SellScreenState extends State<SellScreen> {
+  final cart = Cart();
+  final _q = TextEditingController();
+  List<Product> _items = [];
+  List<String> _cats = [];
+  String? _cat;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final items = await Db.products(q: _q.text.trim(), category: _cat);
+    final cats = await Db.categories();
+    if (mounted) {
+      setState(() {
+        _items = items;
+        _cats = cats;
+      });
+    }
+  }
+
+  Future<void> _byCode(String code) async {
+    final p = await Db.productByBarcode(code.trim());
+    if (!mounted) return;
+    if (p == null) {
+      toast(context, tr('not_found'));
+    } else {
+      cart.add(p);
+      _q.clear();
+      _load();
+    }
+  }
+
+  Future<void> _scan() async {
+    final code = await scanBarcode(context);
+    if (code != null) _byCode(code);
+  }
+
+  Future<void> _checkout() async {
+    final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckoutScreen(cart: cart)));
+    if (done == true) {
+      cart.clear();
+      _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final wide = MediaQuery.sizeOf(context).width > 800;
+    final grid = Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        child: TextField(
+          controller: _q,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: tr('search_or_scan'),
+            suffixIcon: IconButton(icon: const Icon(Icons.qr_code_scanner), onPressed: _scan),
+          ),
+          onChanged: (_) => _load(),
+          // Hardware (USB/Bluetooth) scanners type the code and press Enter.
+          onSubmitted: _byCode,
+        ),
+      ),
+      if (_cats.isNotEmpty)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(children: [
+            for (final c in [null, ..._cats])
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: Text(c ?? tr('all')),
+                  selected: _cat == c,
+                  onSelected: (_) {
+                    setState(() => _cat = c);
+                    _load();
+                  },
+                ),
+              ),
+          ]),
+        ),
+      Expanded(
+        child: _items.isEmpty
+            ? Center(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: Text(tr('add_product')),
+                  onPressed: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductForm()));
+                    _load();
+                  },
+                ),
+              )
+            : GridView.builder(
+                padding: const EdgeInsets.all(8),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 160, childAspectRatio: 1.05, mainAxisSpacing: 6, crossAxisSpacing: 6),
+                itemCount: _items.length,
+                itemBuilder: (_, i) {
+                  final p = _items[i];
+                  final out = p.trackStock && p.stock <= 0;
+                  return Card(
+                    clipBehavior: Clip.antiAlias,
+                    color: out ? cs.errorContainer : null,
+                    child: InkWell(
+                      onTap: () => cart.add(p),
+                      onLongPress: () => _askQty(p),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Expanded(
+                            child: Center(
+                              child: Text(p.name,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                          Text(app.money(p.price),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold)),
+                          if (p.trackStock)
+                            Text(app.number(p.stock),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 11, color: p.isLow ? Colors.orange.shade800 : cs.outline)),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    ]);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('sell'))),
+      body: wide
+          ? Row(children: [
+              Expanded(flex: 3, child: grid),
+              const VerticalDivider(width: 1),
+              Expanded(flex: 2, child: CartPanel(cart: cart, onCheckout: _checkout)),
+            ])
+          : grid,
+      bottomNavigationBar: wide
+          ? null
+          : ListenableBuilder(
+              listenable: cart,
+              builder: (context, _) => SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FilledButton(
+                    onPressed: cart.lines.isEmpty ? null : _checkout,
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.all(14)),
+                    child: Row(children: [
+                      Badge(
+                        label: Text(app.number(cart.count)),
+                        isLabelVisible: cart.lines.isNotEmpty,
+                        child: const Icon(Icons.shopping_cart),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(child: Text(tr('checkout'))),
+                      Text(app.money(cart.total), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Future<void> _askQty(Product p) async {
+    final c = TextEditingController(text: '1');
+    final q = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(p.name),
+        content: NumField(controller: c, label: tr('qty'), autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseNum(c.text)), child: Text(tr('ok'))),
+        ],
+      ),
+    );
+    if (q != null && q > 0) cart.add(p, q);
+  }
+}
+
+/// The cart lines with quantity steppers; used inline on tablets and in checkout.
+class CartPanel extends StatelessWidget {
+  const CartPanel({super.key, required this.cart, this.onCheckout});
+  final Cart cart;
+  final VoidCallback? onCheckout;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: cart,
+      builder: (context, _) {
+        if (cart.lines.isEmpty) {
+          return Center(child: Text(tr('cart_empty'), style: TextStyle(color: Theme.of(context).colorScheme.outline)));
+        }
+        return Column(children: [
+          Expanded(
+            child: ListView.separated(
+              itemCount: cart.lines.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, i) => _LineTile(cart: cart, line: cart.lines[i]),
+            ),
+          ),
+          if (onCheckout != null)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: FilledButton(
+                  onPressed: onCheckout,
+                  style: FilledButton.styleFrom(padding: const EdgeInsets.all(14)),
+                  child: Row(children: [
+                    Expanded(child: Text(tr('checkout'))),
+                    Text(app.money(cart.total), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  ]),
+                ),
+              ),
+            ),
+        ]);
+      },
+    );
+  }
+}
+
+class _LineTile extends StatelessWidget {
+  const _LineTile({required this.cart, required this.line});
+  final Cart cart;
+  final CartLine line;
+
+  Future<void> _editPrice(BuildContext context) async {
+    final c = TextEditingController(text: app.number(line.price));
+    final v = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(line.product.name),
+        content: NumField(controller: c, label: tr('price'), autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseNum(c.text)), child: Text(tr('ok'))),
+        ],
+      ),
+    );
+    if (v != null && v >= 0) {
+      line.price = v;
+      cart.changed();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      title: Text(line.product.name),
+      subtitle: InkWell(
+        onTap: () => _editPrice(context),
+        child: Text('${app.money(line.price)}  ×  ${app.number(line.qty)}  =  ${app.money(line.total)}'),
+      ),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: () => cart.setQty(line, line.qty - 1)),
+        Text(app.number(line.qty), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => cart.setQty(line, line.qty + 1)),
+      ]),
+    );
+  }
+}
+
+class CheckoutScreen extends StatefulWidget {
+  const CheckoutScreen({super.key, required this.cart});
+  final Cart cart;
+
+  @override
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  Cart get cart => widget.cart;
+  final _discount = TextEditingController();
+  final _paid = TextEditingController();
+  final _note = TextEditingController();
+  String _method = 'cash';
+  bool _saving = false;
+  bool _pct = false;
+
+  void _applyDiscount() {
+    final v = parseNum(_discount.text) ?? 0;
+    final amount = _pct ? cart.subtotal * v / 100 : v;
+    if (amount > cart.subtotal * app.maxDiscountPct / 100 + 0.004) {
+      toast(context, '${tr('max_discount')}: ${app.number(app.maxDiscountPct)}%');
+    }
+    cart.discountValue = v;
+    cart.discountPct = _pct;
+    cart.changed();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _discount.text = numText(cart.discountValue);
+    _pct = cart.discountPct;
+  }
+
+  double get _paidValue => _method == 'credit' ? (parseNum(_paid.text) ?? 0) : (parseNum(_paid.text) ?? cart.total);
+
+  Future<void> _pickCustomer() async {
+    final p = await pickParty(context, 'C');
+    if (p != null) {
+      cart.customer = p.id == null ? null : p;
+      cart.changed();
+      setState(() {});
+    }
+  }
+
+  Future<void> _finish() async {
+    if (cart.lines.isEmpty || _saving) return;
+    final paid = _paidValue;
+    if (paid < cart.total - 0.004 && cart.customer == null) {
+      toast(context, tr('credit_needs_customer'));
+      return;
+    }
+    if (!app.allowNegativeStock) {
+      for (final l in cart.lines) {
+        if (l.product.trackStock && l.qty > l.product.stock) {
+          toast(context, '${tr('stock_short')} ${l.product.name}');
+          return;
+        }
+      }
+    }
+    setState(() => _saving = true);
+    final total = cart.total;
+    final sale = Sale(
+      date: DateTime.now(),
+      partyId: cart.customer?.id,
+      subtotal: cart.subtotal,
+      discount: cart.discount,
+      tax: cart.tax,
+      total: total,
+      // Change given back is not money received.
+      paid: paid > total ? total : r2(paid),
+      method: _method,
+      note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+      items: [
+        for (final l in cart.lines)
+          SaleItem(productId: l.product.id, name: l.product.name, qty: l.qty, price: l.price, cost: l.product.cost),
+      ],
+    );
+    final id = await Db.saveSale(sale);
+    if (!mounted) return;
+    final change = paid > total ? paid - total : 0.0;
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => InvoiceScreen(id: id, change: change, justSold: true)),
+      result: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('checkout')),
+        actions: [
+          IconButton(
+            tooltip: tr('clear_cart'),
+            icon: const Icon(Icons.remove_shopping_cart_outlined),
+            onPressed: () async {
+              if (await confirm(context, tr('clear_cart'))) {
+                cart.clear();
+                if (context.mounted) Navigator.pop(context);
+              }
+            },
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: cart,
+        builder: (context, _) {
+          final change = _paidValue - cart.total;
+          return ListView(padding: const EdgeInsets.all(12), children: [
+            Card(
+              child: SizedBox(height: (cart.lines.length * 64.0).clamp(64, 320).toDouble(), child: CartPanel(cart: cart)),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text(cart.customer?.name ?? tr('walk_in')),
+              subtitle: cart.customer == null || cart.customer!.balance == 0
+                  ? null
+                  : Text('${tr('balance')}: ${app.money(cart.customer!.balance)}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _pickCustomer,
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: NumField(
+                  controller: _discount,
+                  label: '${tr('discount')}${_pct ? ' %' : ''}',
+                  onChanged: (_) => _applyDiscount(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, label: Text(app.currency)),
+                  const ButtonSegment(value: true, label: Text('%')),
+                ],
+                selected: {_pct},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) {
+                  setState(() => _pct = s.first);
+                  _applyDiscount();
+                },
+              ),
+            ]),
+            const SizedBox(height: 12),
+            SegmentedButton<String>(
+              segments: [
+                for (final m in ['cash', 'card', 'transfer', 'credit']) ButtonSegment(value: m, label: Text(tr(m))),
+              ],
+              selected: {_method},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() {
+                _method = s.first;
+                if (_method == 'credit') _paid.text = '';
+              }),
+            ),
+            const SizedBox(height: 12),
+            NumField(
+              controller: _paid,
+              label: '${tr('paid')}${_method == 'credit' ? '' : ' (${app.money(cart.total)})'}',
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: _note, decoration: InputDecoration(labelText: tr('note'))),
+            const SizedBox(height: 12),
+            Card(
+              color: cs.primaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(children: [
+                  KV(tr('subtotal'), app.money(cart.subtotal)),
+                  if (cart.discount > 0) KV(tr('discount'), '- ${app.money(cart.discount)}'),
+                  if (app.taxMode != TaxMode.none) KV('${tr('tax')} ${app.number(app.taxRate)}%', app.money(cart.tax)),
+                  const Divider(),
+                  KV(tr('total'), app.money(cart.total), bold: true),
+                  if (change > 0.004) KV(tr('change'), app.money(change), bold: true, color: Colors.green.shade800),
+                  if (change < -0.004) KV(tr('due'), app.money(-change), bold: true, color: cs.error),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: cart.lines.isEmpty || _saving ? null : _finish,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
+              icon: const Icon(Icons.check_circle_outline),
+              label: Text(tr('pay'), style: const TextStyle(fontSize: 18)),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}

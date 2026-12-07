@@ -1,0 +1,168 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mailer/mailer.dart' as m;
+import 'package:mailer/smtp_server.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'app_state.dart';
+import 'db.dart';
+import 'models.dart';
+import 'receipt.dart';
+import 'widgets.dart';
+
+const _secure = FlutterSecureStorage();
+const _smtpPasswordKey = 'smtp_password';
+
+Future<String?> smtpPassword() => _secure.read(key: _smtpPasswordKey);
+Future<void> setSmtpPassword(String v) => _secure.write(key: _smtpPasswordKey, value: v);
+
+Future<File> _invoiceFile(Sale s) async {
+  final f = File(p.join((await getTemporaryDirectory()).path, 'invoice-${s.id}.pdf'));
+  return f.writeAsBytes(await receiptPdf(s));
+}
+
+String invoiceSummary(Sale s) {
+  final store = app.storeName.isEmpty ? tr('app') : app.storeName;
+  return [
+    '$store - ${tr('invoice')} #${s.id}',
+    app.dateTime(s.date),
+    '${tr('total')}: ${app.money(s.total)}',
+    if (s.due > 0.004) '${tr('due')}: ${app.money(s.due)}',
+  ].join('\n');
+}
+
+/// Android share sheet with the PDF: WhatsApp, Gmail, Telegram, Drive, ...
+Future<void> shareInvoice(Sale s) async {
+  final f = await _invoiceFile(s);
+  await SharePlus.instance.share(ShareParams(
+    files: [XFile(f.path, mimeType: 'application/pdf')],
+    text: invoiceSummary(s),
+    subject: '${tr('invoice')} #${s.id}',
+  ));
+}
+
+/// Digits only, with the country's dialling code when the number is local.
+String waNumber(String phone) {
+  var d = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (d.startsWith('+')) return d.substring(1);
+  if (d.startsWith('00')) return d.substring(2);
+  const codes = {'SA': '966', 'EG': '20', 'AE': '971', 'KW': '965', 'QA': '974', 'BH': '973', 'OM': '968',
+    'JO': '962', 'YE': '967', 'IQ': '964', 'MA': '212', 'DZ': '213', 'TN': '216', 'US': '1', 'GB': '44',
+    'ES': '34', 'FR': '33', 'IT': '39', 'CN': '86'};
+  final cc = codes[app.country];
+  if (cc != null && d.startsWith('0')) d = cc + d.substring(1);
+  return d;
+}
+
+/// Opens the customer's WhatsApp chat with the invoice summary as text.
+Future<bool> whatsappText(String phone, Sale s) => launchUrl(
+      Uri.parse('https://wa.me/${waNumber(phone)}?text=${Uri.encodeComponent(invoiceSummary(s))}'),
+      mode: LaunchMode.externalApplication,
+    );
+
+bool get smtpConfigured => app.get('smtp_host').isNotEmpty && app.get('smtp_user').isNotEmpty;
+
+/// Sends [file] by SMTP using the settings; throws on failure.
+Future<void> smtpSend({required String to, required String subject, required String body, File? file}) async {
+  final host = app.get('smtp_host');
+  final port = int.tryParse(app.get('smtp_port')) ?? 465;
+  final user = app.get('smtp_user');
+  final pass = await smtpPassword() ?? '';
+  final security = app.get('smtp_security', 'ssl');
+  final server = SmtpServer(
+    host,
+    port: port,
+    ssl: security == 'ssl',
+    allowInsecure: security == 'none',
+    username: user,
+    password: pass,
+  );
+  final from = app.get('smtp_from_name', app.storeName);
+  final msg = m.Message()
+    ..from = m.Address(user, from.isEmpty ? null : from)
+    ..recipients.add(to)
+    ..subject = subject
+    ..text = body;
+  if (file != null) msg.attachments = [m.FileAttachment(file, contentType: 'application/pdf')];
+  await m.send(msg, server, timeout: const Duration(seconds: 30));
+}
+
+/// Bottom sheet with every way to send an invoice.
+Future<void> showSendSheet(BuildContext context, Sale s) async {
+  final customer = s.partyId == null ? null : await Db.party(s.partyId!);
+  if (!context.mounted) return;
+  final phone = customer?.phone ?? '';
+  final email = customer?.email ?? '';
+  await showModalBottomSheet(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const Icon(Icons.share),
+          title: Text(tr('send_pdf')),
+          subtitle: Text(tr('send_pdf_hint')),
+          onTap: () {
+            Navigator.pop(ctx);
+            shareInvoice(s);
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.chat_outlined, color: Color(0xFF25D366)),
+          title: Text(tr('whatsapp_chat')),
+          subtitle: Text(phone.isEmpty ? tr('no_phone') : phone),
+          enabled: phone.isNotEmpty,
+          onTap: () {
+            Navigator.pop(ctx);
+            whatsappText(phone, s);
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.alternate_email),
+          title: Text(tr('email_smtp')),
+          subtitle: Text(!smtpConfigured ? tr('smtp_not_set') : (email.isEmpty ? tr('no_email') : email)),
+          enabled: smtpConfigured,
+          onTap: () async {
+            Navigator.pop(ctx);
+            final to = await _askEmail(context, email);
+            if (to == null || !context.mounted) return;
+            toast(context, tr('sending'));
+            try {
+              await smtpSend(
+                to: to,
+                subject: '${app.storeName.isEmpty ? tr('app') : app.storeName} - ${tr('invoice')} #${s.id}',
+                body: invoiceSummary(s),
+                file: await _invoiceFile(s),
+              );
+              if (context.mounted) toast(context, tr('sent'));
+            } catch (e) {
+              if (context.mounted) toast(context, '${tr('send_failed')}: $e');
+            }
+          },
+        ),
+      ]),
+    ),
+  );
+}
+
+Future<String?> _askEmail(BuildContext context, String initial) {
+  final c = TextEditingController(text: initial);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('email')),
+      content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.emailAddress),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, c.text.trim().contains('@') ? c.text.trim() : null),
+          child: Text(tr('send')),
+        ),
+      ],
+    ),
+  );
+}

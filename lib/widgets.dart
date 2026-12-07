@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'app_state.dart';
+
+double? parseNum(String s) {
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  var t = s.trim();
+  for (var i = 0; i < 10; i++) {
+    t = t.replaceAll(ar[i], '$i');
+  }
+  t = t.replaceAll('٫', '.').replaceAll(',', '.');
+  return double.tryParse(t);
+}
+
+String numText(num v) => v == 0 ? '' : app.number(v);
+
+class NumField extends StatelessWidget {
+  const NumField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.required = false,
+    this.onChanged,
+    this.autofocus = false,
+  });
+  final TextEditingController controller;
+  final String label;
+  final bool required;
+  final bool autofocus;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      autofocus: autofocus,
+      decoration: InputDecoration(labelText: label),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫\-]'))],
+      onChanged: onChanged,
+      validator: (v) {
+        if ((v ?? '').trim().isEmpty) return required ? tr('required') : null;
+        return parseNum(v!) == null ? tr('invalid') : null;
+      },
+    );
+  }
+}
+
+Future<bool> confirm(BuildContext context, String message) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('ok'))),
+      ],
+    ),
+  );
+  return r ?? false;
+}
+
+void toast(BuildContext context, String msg) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg)));
+}
+
+class Empty extends StatelessWidget {
+  const Empty({super.key, this.icon = Icons.inbox_outlined});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme.outline;
+    return Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 64, color: c),
+        const SizedBox(height: 8),
+        Text(tr('nothing'), style: TextStyle(color: c)),
+      ]),
+    );
+  }
+}
+
+/// A date range: [from] inclusive, [to] exclusive.
+class Period {
+  final DateTime from, to;
+  final String label;
+  const Period(this.from, this.to, this.label);
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static Period today() {
+    final f = _day(DateTime.now());
+    return Period(f, f.add(const Duration(days: 1)), 'today');
+  }
+
+  static Period week() {
+    final t = _day(DateTime.now());
+    // Week starts on Saturday in Arabic locales, Monday otherwise.
+    final startDay = app.rtl ? DateTime.saturday : DateTime.monday;
+    final back = (t.weekday - startDay + 7) % 7;
+    return Period(t.subtract(Duration(days: back)), t.add(const Duration(days: 1)), 'this_week');
+  }
+
+  static Period month() {
+    final n = DateTime.now();
+    return Period(DateTime(n.year, n.month), DateTime(n.year, n.month + 1), 'this_month');
+  }
+
+  static Period year() {
+    final n = DateTime.now();
+    return Period(DateTime(n.year), DateTime(n.year + 1), 'this_year');
+  }
+}
+
+/// Chips to choose a period, with a custom date-range picker.
+class PeriodBar extends StatelessWidget {
+  const PeriodBar({super.key, required this.value, required this.onChanged});
+  final Period value;
+  final ValueChanged<Period> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final presets = [Period.today(), Period.week(), Period.month(), Period.year()];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Row(children: [
+        for (final p in presets)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: ChoiceChip(
+              label: Text(tr(p.label)),
+              selected: value.label == p.label,
+              onSelected: (_) => onChanged(p),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: ChoiceChip(
+            label: Text(value.label == 'custom'
+                ? '${app.date(value.from)} - ${app.date(value.to.subtract(const Duration(days: 1)))}'
+                : tr('custom')),
+            selected: value.label == 'custom',
+            onSelected: (_) async {
+              final r = await showDateRangePicker(
+                context: context,
+                firstDate: DateTime(2020),
+                lastDate: DateTime.now().add(const Duration(days: 365)),
+                initialDateRange: DateTimeRange(start: value.from, end: value.to.subtract(const Duration(days: 1))),
+              );
+              if (r != null) onChanged(Period(r.start, r.end.add(const Duration(days: 1)), 'custom'));
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class KV extends StatelessWidget {
+  const KV(this.k, this.v, {super.key, this.bold = false, this.color});
+  final String k, v;
+  final bool bold;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = TextStyle(fontWeight: bold ? FontWeight.bold : null, color: color, fontSize: bold ? 16 : null);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [Expanded(child: Text(k, style: st)), Text(v, style: st)]),
+    );
+  }
+}

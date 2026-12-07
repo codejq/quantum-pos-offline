@@ -1,0 +1,324 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../app_state.dart';
+import '../db.dart';
+import '../strings.dart';
+import '../widgets.dart';
+import 'home.dart';
+import 'smtp.dart';
+
+const countries = <String, String>{
+  // Flags shown next to country names.
+  'SA': '🇸🇦', 'EG': '🇪🇬', 'AE': '🇦🇪', 'KW': '🇰🇼', 'QA': '🇶🇦', 'BH': '🇧🇭', 'OM': '🇴🇲',
+  'JO': '🇯🇴', 'YE': '🇾🇪', 'IQ': '🇮🇶', 'MA': '🇲🇦', 'DZ': '🇩🇿', 'TN': '🇹🇳', 'US': '🇺🇸',
+  'GB': '🇬🇧', 'ES': '🇪🇸', 'FR': '🇫🇷', 'IT': '🇮🇹', 'CN': '🇨🇳', '': '🌐',
+};
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  Future<void> _text(String key, String label, String value, {bool number = false, int lines = 1}) async {
+    final c = TextEditingController(text: value);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(label),
+        content: number
+            ? NumField(controller: c, label: label, autofocus: true)
+            : TextField(controller: c, autofocus: true, maxLines: lines),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(tr('save'))),
+        ],
+      ),
+    );
+    if (v == null) return;
+    if (number && v.isNotEmpty && parseNum(v) == null) return;
+    await app.set(key, number && v.isNotEmpty ? '${parseNum(v)}' : v);
+    setState(() {});
+  }
+
+  Future<void> _choose(String key, String label, Map<String, String> options, String current) async {
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(label),
+        children: [
+          for (final e in options.entries)
+            ListTile(
+              leading: Icon(e.key == current ? Icons.radio_button_checked : Icons.radio_button_off),
+              title: Text(e.value),
+              onTap: () => Navigator.pop(ctx, e.key),
+            ),
+        ],
+      ),
+    );
+    if (v != null) {
+      await app.set(key, v);
+      setState(() {});
+    }
+  }
+
+  Future<void> _backup() async {
+    final d = await Db.db;
+    await d.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    final stamp = DateTime.now().toIso8601String().substring(0, 16).replaceAll(RegExp(r'[:T]'), '-');
+    final out = File(p.join((await getTemporaryDirectory()).path, 'quantum-pos-$stamp.db'));
+    await File(await Db.path()).copy(out.path);
+    await SharePlus.instance.share(ShareParams(files: [XFile(out.path)], subject: out.uri.pathSegments.last));
+  }
+
+  Future<void> _restore() async {
+    final r = await FilePicker.platform.pickFiles();
+    final path = r?.files.single.path;
+    if (path == null || !mounted) return;
+    if (!await confirm(context, tr('restore_confirm'))) return;
+    final ok = await Db.restore(File(path));
+    if (!mounted) return;
+    if (!ok) {
+      toast(context, tr('bad_backup'));
+      return;
+    }
+    await app.load();
+    if (!mounted) return;
+    toast(context, tr('restored'));
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const HomeScreen()), (_) => false);
+  }
+
+  Future<void> _categories() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const _CategoriesScreen()));
+  }
+
+  Widget _head(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+        child: Text(t, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final taxModes = {
+      'none': tr('tax_none'),
+      'inclusive': tr('tax_inclusive'),
+      'exclusive': tr('tax_exclusive'),
+    };
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('settings'))),
+      body: ListView(children: [
+        _head(tr('store')),
+        ListTile(
+          leading: const Icon(Icons.storefront_outlined),
+          title: Text(tr('store_name')),
+          subtitle: Text(app.storeName.isEmpty ? '-' : app.storeName),
+          onTap: () => _text('store_name', tr('store_name'), app.storeName),
+        ),
+        ListTile(
+          leading: const Icon(Icons.phone_outlined),
+          title: Text(tr('store_phone')),
+          subtitle: Text(app.storePhone.isEmpty ? '-' : app.storePhone),
+          onTap: () => _text('store_phone', tr('store_phone'), app.storePhone),
+        ),
+        ListTile(
+          leading: const Icon(Icons.place_outlined),
+          title: Text(tr('store_address')),
+          subtitle: Text(app.storeAddress.isEmpty ? '-' : app.storeAddress),
+          onTap: () => _text('store_address', tr('store_address'), app.storeAddress, lines: 2),
+        ),
+        ListTile(
+          leading: const Icon(Icons.flag_outlined),
+          title: Text(tr('country')),
+          subtitle: Text('${countries[app.country] ?? '🌐'}  ${tr('country_${app.country}')}'),
+          onTap: () => _choose('country', tr('country'),
+              {for (final c in countries.keys) c: '${countries[c]}  ${tr('country_$c')}'}, app.country),
+        ),
+        _head(tr('language')),
+        ListTile(
+          leading: const Icon(Icons.language),
+          title: Text(tr('language')),
+          subtitle: Text(S.names[app.lang] ?? app.lang),
+          onTap: () => _choose('lang', tr('language'), S.names, app.lang),
+        ),
+        ListTile(
+          leading: const Icon(Icons.payments_outlined),
+          title: Text(tr('currency')),
+          subtitle: Text(app.currency),
+          onTap: () => _text('currency', tr('currency'), app.currency),
+        ),
+        ListTile(
+          leading: const Icon(Icons.pin_outlined),
+          title: Text(tr('decimals')),
+          subtitle: Text('${app.decimals}'),
+          onTap: () => _choose('decimals', tr('decimals'), {'0': '0', '1': '1', '2': '2', '3': '3'}, '${app.decimals}'),
+        ),
+        _head(tr('tax_mode')),
+        ListTile(
+          leading: const Icon(Icons.percent),
+          title: Text(tr('tax_mode')),
+          subtitle: Text(taxModes[app.taxMode.name]!),
+          onTap: () => _choose('tax_mode', tr('tax_mode'), taxModes, app.taxMode.name),
+        ),
+        if (app.taxMode != TaxMode.none)
+          ListTile(
+            leading: const SizedBox(),
+            title: Text(tr('tax_rate')),
+            subtitle: Text('${app.number(app.taxRate)}%'),
+            onTap: () => _text('tax_rate', tr('tax_rate'), app.number(app.taxRate), number: true),
+          ),
+        ListTile(
+          leading: const Icon(Icons.badge_outlined),
+          title: Text(tr(app.country == 'SA' ? 'vat_number' : 'tax_number')),
+          subtitle: Text(app.taxNumber.isEmpty ? '-' : app.taxNumber),
+          onTap: () => _text('tax_number', tr('tax_number'), app.taxNumber),
+        ),
+        if (app.country == 'SA')
+          ListTile(
+            leading: Icon(Icons.qr_code_2, color: app.zatcaEnabled ? Colors.green.shade700 : null),
+            title: Text(tr('zatca')),
+            subtitle: Text(tr(app.zatcaEnabled ? 'zatca_on' : 'zatca_off')),
+          ),
+        ListTile(
+          leading: const Icon(Icons.discount_outlined),
+          title: Text(tr('max_discount')),
+          subtitle: Text('${app.number(app.maxDiscountPct)}%'),
+          onTap: () => _text('max_discount', tr('max_discount'), app.number(app.maxDiscountPct), number: true),
+        ),
+        _head(tr('printing')),
+        ListTile(
+          leading: const Icon(Icons.receipt_outlined),
+          title: Text(tr('paper')),
+          subtitle: Text({'80': '80 mm', '58': '58 mm', 'a4': 'A4'}[app.paperSize]!),
+          onTap: () => _choose('paper', tr('paper'), {'80': '80 mm', '58': '58 mm', 'a4': 'A4'}, app.paperSize),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.print_outlined),
+          title: Text(tr('auto_print')),
+          value: app.autoPrint,
+          onChanged: (v) async {
+            await app.set('auto_print', v ? '1' : '0');
+            setState(() {});
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.short_text),
+          title: Text(tr('receipt_footer')),
+          subtitle: Text(app.receiptFooter.isEmpty ? '-' : app.receiptFooter),
+          onTap: () => _text('receipt_footer', tr('receipt_footer'), app.receiptFooter, lines: 3),
+        ),
+        ListTile(
+          leading: const Icon(Icons.alternate_email),
+          title: Text(tr('email_smtp')),
+          subtitle: Text(app.get('smtp_user').isEmpty ? tr('smtp_not_set') : app.get('smtp_user')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const SmtpScreen()));
+            setState(() {});
+          },
+        ),
+        _head(tr('inventory')),
+        SwitchListTile(
+          secondary: const Icon(Icons.inventory_outlined),
+          title: Text(tr('neg_stock')),
+          value: app.allowNegativeStock,
+          onChanged: (v) async {
+            await app.set('neg_stock', v ? '1' : '0');
+            setState(() {});
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.category_outlined),
+          title: Text(tr('categories')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _categories,
+        ),
+        _head(tr('data')),
+        ListTile(leading: const Icon(Icons.backup_outlined), title: Text(tr('backup')), onTap: _backup),
+        ListTile(leading: const Icon(Icons.settings_backup_restore), title: Text(tr('restore')), onTap: _restore),
+        _head(tr('about')),
+        ListTile(
+          leading: const Icon(Icons.info_outline),
+          title: Text('${tr('app')} 0.1'),
+          subtitle: Text(tr('license')),
+        ),
+        const ListTile(
+          leading: Icon(Icons.code),
+          title: Text('github.com/codejq/quantum-pos-offline'),
+        ),
+        const SizedBox(height: 24),
+      ]),
+    );
+  }
+}
+
+class _CategoriesScreen extends StatefulWidget {
+  const _CategoriesScreen();
+
+  @override
+  State<_CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends State<_CategoriesScreen> {
+  List<String> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final c = await Db.categories();
+    if (mounted) setState(() => _items = c);
+  }
+
+  Future<void> _add() async {
+    final c = TextEditingController();
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('add_category')),
+        content: TextField(controller: c, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(tr('save'))),
+        ],
+      ),
+    );
+    if (v != null && v.isNotEmpty) {
+      await Db.addCategory(v);
+      _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('categories'))),
+      floatingActionButton: FloatingActionButton(onPressed: _add, child: const Icon(Icons.add)),
+      body: _items.isEmpty
+          ? const Empty(icon: Icons.category_outlined)
+          : ListView(children: [
+              for (final c in _items)
+                ListTile(
+                  title: Text(c),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () async {
+                      await Db.deleteCategory(c);
+                      _load();
+                    },
+                  ),
+                ),
+            ]),
+    );
+  }
+}

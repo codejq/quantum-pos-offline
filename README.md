@@ -1,0 +1,69 @@
+# Quantum POS: free offline point of sale
+
+A free Android point of sale (POS) app for small shops. It runs fully offline: every sale, product and customer stays in a database on the phone or tablet.
+
+**Languages:** English, العربية (right-to-left), Español, Français, Italiano and 中文.
+
+## Features
+
+- **Selling**
+  - Product grid with categories and search.
+  - Barcode input from the camera or a USB/Bluetooth scanner.
+  - Change a line's quantity or price.
+  - Invoice discount as an amount or a percent, with a maximum-discount setting.
+  - Payment by cash, card, transfer or on credit, with change shown.
+- **Tax**
+  - No tax, prices including tax, or tax added to prices, at any rate.
+  - **Saudi Arabia:** "Simplified Tax Invoice" receipts carry the ZATCA Phase 1 QR code.
+- **Receipts**
+  - PDF sized for 80 mm, 58 mm or A4 paper.
+  - Print through any Android print service, or share the PDF.
+  - Optional automatic printing after each sale.
+  - Send the PDF through WhatsApp, Gmail or any installed app.
+  - Open the customer's WhatsApp chat with an invoice summary.
+  - Email the PDF directly over SMTP (Gmail or Outlook with an app password, or any server). The password is kept in Android's encrypted storage.
+- **Products and stock**
+  - Cost and sale price, stock tracking and low-stock alerts.
+  - Purchases update stock and cost.
+  - Voiding an invoice returns its items to stock.
+- **Customers and suppliers**
+  - Balances, payments and account statements.
+- **Expenses and reports**
+  - Sales, tax, cost of goods sold, gross and net profit.
+  - Receivables and payables, stock value, top products and expenses by category.
+  - Reports export to PDF.
+- **Backup and restore** of the whole database to a single file.
+
+### Roadmap
+
+- Excel (.xlsx) import and export for products, customers and invoices.
+- Bluetooth and USB ESC/POS thermal printers, with a printer settings page.
+- ZATCA Phase 2 (Fatoora): signed XML invoices, CSID onboarding and reporting. This needs internet access.
+- Egypt ETA e-receipt and e-invoice submission. This needs internet access and ETA credentials.
+- Chinese glyphs in PDF receipts. This needs a bundled CJK font.
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE), Copyright (c) 2026 Quantum Billing, LLC.
+
+You can use the app for free, including to run a shop or business. You may not sell it, or use its code to provide a product that competes with it.
+
+The source is published for transparency, so it is *source-available*. It is not "open source" in the OSI sense.
+
+## Building
+
+No local Flutter install is needed. The GitHub Actions workflow [`.github/workflows/android.yml`](.github/workflows/android.yml) handles it:
+
+1. It runs `flutter create` to generate the standard platform files.
+2. It builds the APK and AAB and uploads them as artifacts.
+3. When you run it by hand with **emulator** ticked, it also starts the app on an Android emulator and saves screenshots.
+
+To build locally instead:
+
+```sh
+flutter create --org com.quantumbilling --project-name quantum_pos --platforms android .
+flutter pub get
+flutter run
+```
+
+Only the files we customise under `android/` are committed. These are `app/build.gradle.kts` and the translated app names in `res/values*/strings.xml`.
