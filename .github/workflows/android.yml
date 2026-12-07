@@ -122,7 +122,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -no-boot-anim -memory 4096
           script: bash tool/emulator_test.sh out/build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         if: always()
