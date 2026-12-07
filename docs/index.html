@@ -1,1 +1,161 @@
-﻿<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quantum POS</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;line-height:1.6}h1{color:#0D47A1}</style></head><body><h1>Quantum POS: Point of Sale</h1><p>Free offline point of sale for Android by Quantum Billing, LLC (Google Play developer quantum-billing.com).</p><ul><li><a href="privacy.html">Privacy policy</a></li><li><a href="https://github.com/codejq/quantum-pos-offline">Source code</a></li><li>Contact: <a href="mailto:mali@qb-solutions.us">mali@qb-solutions.us</a></li></ul></body></html>
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum POS: free offline point of sale for Android</title>
+<meta name="description" content="Quantum POS is a free offline point of sale for Android: selling, barcode scanning, invoices, stock, customers, suppliers, purchases, expenses and reports, with ZATCA e-invoicing and a full browser version over Wi-Fi.">
+<meta property="og:title" content="Quantum POS: free offline point of sale">
+<meta property="og:description" content="Sell, track stock and report from your Android phone, offline. Use the whole app from a computer's browser on the same Wi-Fi.">
+<meta property="og:image" content="https://codejq.github.io/quantum-pos-offline/screenshots/web/small/02-sell.jpg">
+<style>
+  :root { --blue: #1565c0; --blue2: #42a5f5; --ink: #14202e; --muted: #5d6b80; --bg: #f4f7fb; --line: #e1e7f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: var(--ink); background: #fff; line-height: 1.6; }
+  a { color: var(--blue); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header.hero { background: linear-gradient(135deg, #0d47a1, var(--blue) 45%, var(--blue2)); color: #fff; padding: 28px 0 70px; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
+  .top img { width: 44px; height: 44px; border-radius: 12px; }
+  .top b { font-size: 20px; flex: 1; }
+  .top a { color: #fff; text-decoration: none; opacity: .9; margin-inline-start: 18px; }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+  h1 { font-size: 46px; line-height: 1.15; margin: 0 0 16px; }
+  .lead { font-size: 19px; opacity: .92; margin: 0 0 26px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; background: #fff; color: var(--blue); font-weight: 600; text-decoration: none; }
+  .btn.ghost { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+  .hero-shot { border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.35); width: 100%; display: block; }
+  section { padding: 64px 0; }
+  section.alt { background: var(--bg); }
+  h2 { font-size: 32px; margin: 0 0 10px; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0 0 32px; max-width: 760px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .feature { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .feature i { display: block; width: 40px; height: 40px; border-radius: 11px; margin-bottom: 12px; }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .gallery figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .gallery img { width: 100%; display: block; }
+  .gallery figcaption { padding: 10px 14px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
+  .phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+  .phones figure { margin: 0; text-align: center; }
+  .phones img { width: 100%; border-radius: 22px; border: 6px solid #1b2430; display: block; }
+  .phones figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 0; list-style: none; }
+  .steps li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 18px 60px; position: relative; }
+  .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%;
+                      background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  [dir=rtl] .steps li { padding: 18px 60px 18px 18px; }
+  [dir=rtl] .steps li::before { left: auto; right: 18px; }
+  .ar { direction: rtl; text-align: right; }
+  footer { background: #0f1b2b; color: #b8c4d6; padding: 36px 0; font-size: 15px; }
+  footer a { color: #fff; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } h1 { font-size: 36px; } .top a { display: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <img src="icon.png" alt="">
+      <b>Quantum POS</b>
+      <a href="#features">Features</a><a href="#web">Web access</a><a href="#screens">Screens</a><a href="#ar">العربية</a>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <h1>A free point of sale that works offline</h1>
+        <p class="lead">Sell, scan barcodes, print receipts and keep your stock, customers and accounts on your Android phone, with no internet and no subscription. Then open the whole app from your computer's browser over the same Wi-Fi.</p>
+        <div class="btns">
+          <a class="btn" href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos">Get it on Google Play</a>
+          <a class="btn ghost" href="https://github.com/codejq/quantum-pos-offline">Source code</a>
+        </div>
+      </div>
+      <a href="screenshots/web/02-sell.png"><img class="hero-shot" src="screenshots/web/small/02-sell.jpg" alt="Selling from the browser"></a>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything a small shop needs</h2>
+    <p class="sub">All data stays in one file on your phone. Nothing is sent anywhere unless you choose to: email, WhatsApp, ZATCA or a backup.</p>
+    <div class="features">
+      <div class="feature"><i style="background:#1565C0"></i><h3>Fast selling</h3><p>Tap products or scan barcodes with the camera or a USB/Bluetooth scanner. Discounts, service charge, cash, card, transfer or credit, and change.</p></div>
+      <div class="feature"><i style="background:#5E35B1"></i><h3>Receipts and invoices</h3><p>PDF receipts for 58 mm, 80 mm or A4 with your logo. Print, or send by WhatsApp or email. Void with stock returned.</p></div>
+      <div class="feature"><i style="background:#00897B"></i><h3>Stock</h3><p>Products, categories, units, cost and sale prices, low-stock alerts, and Excel or CSV import and export.</p></div>
+      <div class="feature"><i style="background:#0288D1"></i><h3>Customers and suppliers</h3><p>Sales on credit, payments received and made, balances and full statements.</p></div>
+      <div class="feature"><i style="background:#EF6C00"></i><h3>Purchases and expenses</h3><p>Purchases add stock and can update cost prices. Expenses by category.</p></div>
+      <div class="feature"><i style="background:#2E7D32"></i><h3>Reports</h3><p>Sales, tax, profit after cost of goods and expenses, top products, receivables, payables and stock value, with a sales chart.</p></div>
+      <div class="feature"><i style="background:#00838F"></i><h3>Web access</h3><p>Use the whole app from a computer's browser on the same Wi-Fi, protected by a PIN shown on the phone.</p></div>
+      <div class="feature"><i style="background:#2E7D32"></i><h3>ZATCA e-invoicing</h3><p>Saudi Phase 1 QR codes, and Phase 2: invoices signed on the device and reported to Fatoora, by hand or automatically.</p></div>
+      <div class="feature"><i style="background:#546E7A"></i><h3>Six languages</h3><p>English, Arabic (right-to-left), Spanish, French, Italian and Chinese. Taxes inclusive or exclusive, any currency.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="web" class="alt">
+  <div class="wrap">
+    <h2>The whole app in your browser</h2>
+    <p class="sub">Turn on <b>Web access</b> on the phone and open the address it shows on any computer on the same Wi-Fi. Sell at a bigger screen, manage products with Excel, and check your reports, while the data stays on the phone.</p>
+    <ol class="steps">
+      <li>On the phone, open <b>Web access</b> from the home screen and turn it on.</li>
+      <li>On the computer, type the address shown, for example <code>http://192.168.1.5:8080</code>.</li>
+      <li>Enter the 6-digit PIN from the phone. A new PIN is made every time.</li>
+    </ol>
+    <div style="height:28px"></div>
+    <div class="gallery" id="web-gallery"></div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>On the phone</h2>
+    <p class="sub">Built for one-handed use at the counter, in light blue with large touch targets.</p>
+    <div class="phones" id="phone-gallery"></div>
+  </div>
+</section>
+
+<section id="ar" class="alt ar" dir="rtl">
+  <div class="wrap">
+    <h2>كوانتم نقاط البيع</h2>
+    <p class="sub">نقطة بيع مجانية تعمل بدون إنترنت على أندرويد: البيع ومسح الباركود والفواتير والمخزون والعملاء والموردون والمشتريات والمصروفات والتقارير، مع الفوترة الإلكترونية لهيئة الزكاة والضريبة والجمارك (المرحلة الأولى والثانية).</p>
+    <ol class="steps">
+      <li>شغّل <b>الوصول عبر المتصفح</b> من الشاشة الرئيسية في الهاتف.</li>
+      <li>افتح العنوان الظاهر على الهاتف من متصفح الكمبيوتر على نفس شبكة الواي فاي.</li>
+      <li>أدخل الرمز السري المكوّن من 6 أرقام، واستخدم التطبيق كاملاً من الكمبيوتر.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>Quantum POS: Point of Sale, by Quantum Billing, LLC (Google Play developer quantum-billing.com).</div>
+    <div><a href="privacy.html">Privacy policy</a> · <a href="https://github.com/codejq/quantum-pos-offline">Source code</a> · <a href="mailto:mali@qb-solutions.us">mali@qb-solutions.us</a></div>
+  </div>
+</footer>
+
+<script>
+// Screenshot lists: [file, caption]. Small copies show here; each links to the full-size image.
+const web = [
+  ['02-sell', 'New sale'], ['01-home', 'Home'], ['03-invoices', 'Sales invoices'], ['04-invoice', 'Invoice'],
+  ['05-products', 'Products'], ['06-customers', 'Customers'], ['07-customer', 'Customer statement'], ['08-suppliers', 'Suppliers'],
+  ['09-purchases', 'Purchases'], ['10-new-purchase', 'New purchase'], ['11-expenses', 'Expenses'], ['12-reports', 'Reports'], ['13-settings', 'Settings'],
+];
+const phone = [
+  ['02-home', 'Home'], ['03-checkout', 'Checkout with discount and service'], ['04-invoice-zatca', 'Invoice reported to ZATCA'],
+  ['05-products', 'Products'], ['06-web-access', 'Web access: address and PIN'], ['01-welcome', 'First start'],
+];
+const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs); e.append(...kids); return e; };
+document.getElementById('web-gallery').append(...web.map(([f, c]) => el('figure', {},
+  el('a', { href: 'screenshots/web/' + f + '.png' }, el('img', { src: 'screenshots/web/small/' + f + '.jpg', alt: c, loading: 'lazy' })),
+  el('figcaption', {}, c, el('a', { href: 'screenshots/web/' + f + '.png' }, '4K')))));
+document.getElementById('phone-gallery').append(...phone.map(([f, c]) => el('figure', {},
+  el('a', { href: 'screenshots/app/' + f + '.png' }, el('img', { src: 'screenshots/app/small/' + f + '.jpg', alt: c, loading: 'lazy' })),
+  el('figcaption', {}, c))));
+if (!phone.length) document.getElementById('screens').hidden = true;
+</script>
+</body>
+</html>
