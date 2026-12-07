@@ -51,7 +51,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           const SizedBox(height: 24),
-          const Center(child: IconBadge(Icons.point_of_sale_rounded, Color(0xFF1565C0), size: 96)),
+          const Center(child: IconBadge(Icons.shopping_bag_rounded, Color(0xFF1565C0), size: 96)),
           const SizedBox(height: 12),
           Text(tr('welcome'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
           Text(tr('tagline'), textAlign: TextAlign.center, style: TextStyle(color: cs.primary)),

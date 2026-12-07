@@ -70,6 +70,11 @@ tap "إتمام البيع" && sleep 2
 tap "دفع" && sleep 4
 shot ar-04-invoice
 
+# The launcher icon in the app drawer.
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell input swipe 540 1800 540 400 300; sleep 3
+shot 99-launcher
+
 # Fail the job if the app crashed at any point.
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then
   adb logcat -d | grep -A 30 "FATAL EXCEPTION" | head -80
