@@ -180,8 +180,8 @@ Future<Uint8List> invoiceA4Pdf(Sale s) async {
         padding: pw.EdgeInsets.symmetric(horizontal: 8, vertical: strong ? 6 : 3),
         color: strong ? accent : null,
         child: pw.Row(children: [
-          pw.Expanded(child: pw.Text(k, style: strong ? head.copyWith(fontSize: 11) : normal)),
-          pw.Text(v, style: strong ? head.copyWith(fontSize: 11) : normal),
+          pw.Expanded(child: pw.Text(k, style: strong ? head.copyWith(fontSize: 11, wordSpacing: 1) : normal)),
+          pw.Text(v, style: strong ? head.copyWith(fontSize: 11, wordSpacing: 1) : normal),
         ]),
       );
 
