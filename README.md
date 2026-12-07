@@ -20,6 +20,7 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
   - **ZATCA Phase 2 (Fatoora):** connect the device to the sandbox, simulation or production portal with an OTP. Each sale is signed on the device as it is saved, and the receipt prints the signed QR, even offline. Invoices are reported from the invoice screen, in one batch from Settings, or automatically after each sale (off by default). Voiding a signed sale issues a credit note.
 - **Receipts**
   - PDF sized for 80 mm, 58 mm or A4 paper, with your logo at the top.
+  - A full A4 invoice: store and customer details, an items table, totals and the ZATCA QR. Print it, or send it instead of the receipt (choose A4 in the Send sheet).
   - Print through any Android print service, or share the PDF.
   - Optional automatic printing after each sale.
   - Send the PDF through WhatsApp, Gmail or any installed app.
@@ -36,7 +37,7 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
   - Receivables and payables, stock value, top products and expenses by category.
   - Reports export to PDF.
 - **Backup and restore** of the whole database to a single file.
-- **Web access:** open the whole app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone): sell, invoices (receipt PDF, void, ZATCA send), products with Excel (.xlsx or CSV) import and export, customers and suppliers with payments and statements, purchases, expenses, reports and the main settings, plus a backup download.
+- **Web access:** open the whole app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone): sell, invoices (receipt or A4 invoice PDF, void, ZATCA send), products with Excel (.xlsx or CSV) import and export, customers and suppliers with payments and statements, purchases, expenses, reports and the main settings, plus a backup download.
 
 ### Roadmap
 
