@@ -1,0 +1,241 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../app_state.dart';
+import '../db.dart';
+import 'page.dart';
+import 'products_io.dart';
+
+/// Web access: a small HTTP server on the phone so a computer on the same
+/// network can manage products and download a backup in a browser.
+///
+/// Every request except the page and sign-in needs the session cookie,
+/// which is given only for the PIN shown on the phone. Posts also need an
+/// X-QP header, which other web sites cannot send without our consent.
+class WebServer {
+  WebServer._();
+  static HttpServer? _server;
+  static String pin = '';
+  static final _tokens = <String>{};
+  static int _fails = 0;
+  static DateTime _lockedUntil = DateTime(2000);
+
+  static final running = ValueNotifier<bool>(false);
+  static int get port => _server?.port ?? 0;
+
+  static const _cookie = 'qp_session';
+  static const _maxUpload = 20 * 1024 * 1024;
+
+  static String _random(int bytes) {
+    final r = Random.secure();
+    return [for (var i = 0; i < bytes; i++) r.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+  }
+
+  static Future<void> start() async {
+    if (_server != null) return;
+    pin = (Random.secure().nextInt(900000) + 100000).toString();
+    _tokens.clear();
+    _fails = 0;
+    HttpServer s;
+    try {
+      s = await HttpServer.bind(InternetAddress.anyIPv4, 8080);
+    } on SocketException {
+      s = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+    }
+    _server = s;
+    s.listen((r) => _handle(r).catchError((Object _) {}), onError: (Object _) {});
+    running.value = true;
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+  }
+
+  static Future<void> stop() async {
+    final s = _server;
+    _server = null;
+    _tokens.clear();
+    running.value = false;
+    await s?.close(force: true);
+    try {
+      await WakelockPlus.disable();
+    } catch (_) {}
+  }
+
+  /// The addresses to type on the computer, Wi-Fi first.
+  static Future<List<String>> urls() async {
+    if (_server == null) return [];
+    final list = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    list.sort((a, b) => _rank(a.name).compareTo(_rank(b.name)));
+    return [
+      for (final i in list)
+        for (final a in i.addresses)
+          if (!a.isLoopback && !a.address.startsWith('169.254.')) 'http://${a.address}:$port',
+    ];
+  }
+
+  static int _rank(String name) => name.startsWith('wlan')
+      ? 0
+      : name.startsWith('ap') || name.startsWith('swlan')
+          ? 1
+          : name.startsWith('eth')
+              ? 2
+              : 3;
+
+  // ---------------------------------------------------------------- requests
+
+  static Future<void> _handle(HttpRequest q) async {
+    final res = q.response;
+    res.headers
+      ..set('Cache-Control', 'no-store')
+      ..set('X-Frame-Options', 'DENY')
+      ..set('X-Content-Type-Options', 'nosniff')
+      ..set('Referrer-Policy', 'no-referrer');
+    try {
+      final path = q.uri.path;
+      final post = q.method == 'POST';
+      if (q.method == 'GET' && path == '/') return await _page(q);
+      if (q.method == 'GET' && path == '/favicon.ico') return await _send(q, 404, const [], 'text/plain');
+      if (post && q.headers.value('X-QP') != '1') return await _json(q, 403, {'error': 'forbidden'});
+      if (post && path == '/api/login') return await _login(q);
+      if (!_signedIn(q)) return await _json(q, 401, {'error': 'sign_in'});
+      switch ((q.method, path)) {
+        case ('POST', '/api/logout'):
+          _tokens.remove(_token(q));
+          return await _json(q, 200, {'ok': true});
+        case ('GET', '/api/products'):
+          return await _products(q);
+        case ('GET', '/api/products.xlsx'):
+          return await _send(q, 200, await exportProducts(),
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              file: 'products-${_stamp()}.xlsx');
+        case ('POST', '/api/products/import'):
+          return await _import(q);
+        case ('GET', '/api/backup'):
+          return await _backup(q);
+      }
+      return await _json(q, 404, {'error': 'not_found'});
+    } catch (e) {
+      try {
+        await _json(q, 500, {'error': '$e'});
+      } catch (_) {}
+    }
+  }
+
+  static String? _token(HttpRequest q) {
+    for (final c in q.cookies) {
+      if (c.name == _cookie) return c.value;
+    }
+    return null;
+  }
+
+  static bool _signedIn(HttpRequest q) => _tokens.contains(_token(q));
+
+  static String _stamp() => DateTime.now().toIso8601String().substring(0, 16).replaceAll(RegExp(r'[:T]'), '-');
+
+  static Future<void> _send(HttpRequest q, int code, List<int> body, String type, {String? file}) async {
+    final res = q.response
+      ..statusCode = code
+      ..headers.contentType = ContentType.parse(type)
+      ..headers.contentLength = body.length;
+    if (file != null) res.headers.set('Content-Disposition', 'attachment; filename="$file"');
+    res.add(body);
+    await res.close();
+  }
+
+  static Future<void> _json(HttpRequest q, int code, Object body) =>
+      _send(q, code, utf8.encode(jsonEncode(body)), 'application/json; charset=utf-8');
+
+  static Future<Uint8List> _body(HttpRequest q) async {
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in q) {
+      b.add(chunk);
+      if (b.length > _maxUpload) throw const HttpException('too large');
+    }
+    return b.takeBytes();
+  }
+
+  static Future<void> _page(HttpRequest q) {
+    final keys = [
+      'products', 'search', 'name', 'barcode', 'category', 'price', 'cost', 'stock', 'unit', //
+      'web_login', 'web_login_btn', 'web_pin', 'web_bad_pin', 'web_locked', 'web_error',
+      'export_excel', 'import_excel', 'import_hint', 'import_done', 'importing',
+      'download_backup', 'web_logout', 'web_count',
+    ];
+    final t = {for (final k in keys) k: tr(k), 'store': app.storeName, 'app': tr('app')};
+    final html = webPage
+        .replaceAll('__LANG__', app.lang)
+        .replaceAll('__DIR__', app.rtl ? 'rtl' : 'ltr')
+        .replaceAll('__TITLE__', const HtmlEscape().convert('${app.storeName} • ${tr('app')}'))
+        .replaceAll('__T__', jsonEncode(t).replaceAll('<', r'<'));
+    return _send(q, 200, utf8.encode(html), 'text/html; charset=utf-8');
+  }
+
+  static Future<void> _login(HttpRequest q) async {
+    if (DateTime.now().isBefore(_lockedUntil)) return _json(q, 429, {'error': 'web_locked'});
+    Map<String, dynamic> body;
+    try {
+      body = jsonDecode(utf8.decode(await _body(q))) as Map<String, dynamic>;
+    } catch (_) {
+      body = const {};
+    }
+    if ('${body['pin'] ?? ''}'.trim() != pin) {
+      if (++_fails >= 5) {
+        _fails = 0;
+        _lockedUntil = DateTime.now().add(const Duration(minutes: 1));
+        return _json(q, 429, {'error': 'web_locked'});
+      }
+      return _json(q, 403, {'error': 'web_bad_pin'});
+    }
+    _fails = 0;
+    final token = _random(32);
+    _tokens.add(token);
+    q.response.headers.add('Set-Cookie', '$_cookie=$token; Path=/; HttpOnly; SameSite=Strict');
+    return _json(q, 200, {'ok': true});
+  }
+
+  static Future<void> _products(HttpRequest q) async {
+    final ps = await Db.products();
+    return _json(q, 200, [
+      for (final p in ps)
+        {
+          'id': p.id,
+          'name': p.name,
+          'barcode': p.barcode ?? '',
+          'category': p.category ?? '',
+          'price': p.price,
+          'cost': p.cost,
+          'stock': p.stock,
+          'unit': p.unit ?? '',
+          'low': p.isLow,
+        }
+    ]);
+  }
+
+  static Future<void> _import(HttpRequest q) async {
+    final Uint8List bytes;
+    try {
+      bytes = await _body(q);
+    } on HttpException {
+      return _json(q, 413, {'error': tr('import_bad_file')});
+    }
+    try {
+      final r = await importProducts(bytes);
+      return _json(q, 200, r.toJson());
+    } on ImportError catch (e) {
+      return _json(q, 400, {'error': '$e'});
+    }
+  }
+
+  static Future<void> _backup(HttpRequest q) async {
+    final d = await Db.db;
+    await d.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    final bytes = await File(await Db.path()).readAsBytes();
+    return _send(q, 200, bytes, 'application/octet-stream', file: 'quantum-pos-${_stamp()}.db');
+  }
+}

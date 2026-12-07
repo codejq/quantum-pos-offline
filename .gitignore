@@ -27,7 +27,7 @@ ios/
 linux/
 macos/
 windows/
-web/
+/web/
 
 # Signing
 *.jks
