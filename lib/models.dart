@@ -110,6 +110,7 @@ class Sale {
   String? partyName;
   double subtotal;
   double discount;
+  double service;
   double tax;
   double total;
   double paid;
@@ -125,6 +126,7 @@ class Sale {
     this.partyName,
     required this.subtotal,
     this.discount = 0,
+    this.service = 0,
     this.tax = 0,
     required this.total,
     required this.paid,
@@ -143,6 +145,7 @@ class Sale {
         partyName: m['party_name'] as String?,
         subtotal: _d(m['subtotal']),
         discount: _d(m['discount']),
+        service: _d(m['service']),
         tax: _d(m['tax']),
         total: _d(m['total']),
         paid: _d(m['paid']),
@@ -158,6 +161,7 @@ class Sale {
         'party_id': partyId,
         'subtotal': subtotal,
         'discount': discount,
+        'service': service,
         'tax': tax,
         'total': total,
         'paid': paid,

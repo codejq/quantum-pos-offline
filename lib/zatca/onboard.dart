@@ -33,6 +33,7 @@ Future<ZCreds> onboard({
   required ZSeller seller,
   required String otp,
   void Function(String)? log,
+  bool strict = false,
 }) async {
   void say(String s) => log?.call(s);
   final key = ZKey.generate();
@@ -66,7 +67,7 @@ Future<ZCreds> onboard({
     final s = signDoc(d, seller, key, cCert);
     final r = await api.complianceCheck(cToken, cSecret, s.hash, s.uuid, s.xmlBase64);
     say('$type → ${r.summary}');
-    if (!r.ok || r.errors.isNotEmpty) throw ZatcaError('Compliance $type: ${r.summary}');
+    if (!r.ok || r.errors.isNotEmpty || (strict && r.warnings.isNotEmpty)) throw ZatcaError('Compliance $type: ${r.summary}');
     pih = s.hash;
   }
 

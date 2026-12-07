@@ -36,6 +36,20 @@ class AppState extends ChangeNotifier {
   /// Saudi stores with a VAT number print the ZATCA Phase 1 QR code.
   bool get zatcaEnabled => country == 'SA' && taxNumber.isNotEmpty;
 
+  /// Beeps when an item is added or a barcode is found.
+  bool get soundOn => (_s['sound'] ?? '1') == '1';
+
+  /// Service charge in percent of the invoice after discount (0 = none).
+  double get servicePct => double.tryParse(_s['service_pct'] ?? '') ?? 0;
+
+  /// The store logo printed on receipts, as base64 image bytes ('' = none).
+  String get logo => _s['logo'] ?? '';
+
+  /// Saudi e-invoicing Phase 2: set once the device is onboarded with ZATCA.
+  bool get zatcaPhase2 => country == 'SA' && (_s['zatca_env'] ?? '').isNotEmpty;
+  String get zatcaEnv => _s['zatca_env'] ?? '';
+  bool get zatcaAutoSend => _s['zatca_auto'] == '1';
+
   /// Largest discount a cashier may give, in percent of the cart (100 = no limit).
   double get maxDiscountPct => double.tryParse(_s['max_discount'] ?? '') ?? 100;
 

@@ -55,7 +55,7 @@ void main() {
   // Talks to ZATCA's developer portal (fixed OTP 123345), so it needs internet.
   test('sandbox onboarding, compliance checks and reporting', () async {
     final api = ZatcaApi('sandbox');
-    final creds = await onboard(api: api, info: info, seller: seller, otp: '123345', log: print);
+    final creds = await onboard(api: api, info: info, seller: seller, otp: '123345', log: print, strict: true);
     final d = ZDoc(
       id: 'INV-1',
       uuid: uuidV4(),
@@ -72,5 +72,25 @@ void main() {
     final r = await api.report(creds.token, creds.secret, s.hash, s.uuid, s.xmlBase64);
     print('report → ${r.code} ${r.summary}');
     expect(r.errors, isEmpty);
+    expect(r.warnings, isEmpty);
+
+    // Prices entered with VAT: net prices, a discount, a service line and a
+    // one-halala rounding difference to the printed total.
+    final d2 = ZDoc(
+      id: 'INV-2',
+      uuid: uuidV4(),
+      icv: 11,
+      pih: s.hash,
+      issued: DateTime.now(),
+      lines: const [ZLine('Juice', 3, 3.04), ZLine('Service', 1, 0.87)],
+      allowance: 0.87,
+      rate: 15,
+      payable: 10.50,
+    );
+    final s2 = signDoc(d2, seller, creds.key, creds.cert);
+    final r2 = await api.report(creds.token, creds.secret, s2.hash, s2.uuid, s2.xmlBase64);
+    print('report 2 → ${r2.code} ${r2.summary}');
+    expect(r2.errors, isEmpty);
+    expect(r2.warnings, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

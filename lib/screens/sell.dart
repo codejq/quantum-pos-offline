@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../db.dart';
 import '../models.dart';
+import '../sound.dart';
 import '../widgets.dart';
+import '../zatca/service.dart';
 import 'invoices.dart';
 import 'parties.dart';
 import 'products.dart';
@@ -21,6 +23,7 @@ class Cart extends ChangeNotifier {
   final lines = <CartLine>[];
   double discountValue = 0;
   bool discountPct = false;
+  double servicePct = app.servicePct;
   Party? customer;
 
   /// The discount as an amount, capped by the max-discount setting.
@@ -29,7 +32,11 @@ class Cart extends ChangeNotifier {
     return r2(a.clamp(0, subtotal * app.maxDiscountPct / 100).toDouble());
   }
 
-  void add(Product p, [double qty = 1]) {
+  /// Service charge: a percent of the invoice after discount.
+  double get service => r2((subtotal - discount).clamp(0, double.infinity) * servicePct / 100);
+
+  void add(Product p, [double qty = 1, bool scanned = false]) {
+    scanned ? Sounds.scan() : Sounds.add();
     final i = lines.indexWhere((l) => l.product.id == p.id);
     if (i >= 0) {
       lines[i].qty += qty;
@@ -52,6 +59,7 @@ class Cart extends ChangeNotifier {
     lines.clear();
     discountValue = 0;
     discountPct = false;
+    servicePct = app.servicePct;
     customer = null;
     notifyListeners();
   }
@@ -60,7 +68,8 @@ class Cart extends ChangeNotifier {
 
   double get count => lines.fold(0, (a, l) => a + l.qty);
   double get subtotal => r2(lines.fold(0.0, (a, l) => a + l.total));
-  (double, double) get taxTotal => app.applyTax((subtotal - discount).clamp(0, double.infinity).toDouble());
+  (double, double) get taxTotal =>
+      app.applyTax((subtotal - discount).clamp(0, double.infinity).toDouble() + service);
   double get tax => taxTotal.$1;
   double get total => taxTotal.$2;
 }
@@ -102,7 +111,7 @@ class _SellScreenState extends State<SellScreen> {
     if (p == null) {
       toast(context, tr('not_found'));
     } else {
-      cart.add(p);
+      cart.add(p, 1, true);
       _q.clear();
       _load();
     }
@@ -363,6 +372,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _discount = TextEditingController();
   final _paid = TextEditingController();
   final _note = TextEditingController();
+  final _service = TextEditingController();
   String _method = 'cash';
   bool _saving = false;
   bool _pct = false;
@@ -383,6 +393,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.initState();
     _discount.text = numText(cart.discountValue);
     _pct = cart.discountPct;
+    _service.text = numText(cart.servicePct);
   }
 
   double get _paidValue => _method == 'credit' ? (parseNum(_paid.text) ?? 0) : (parseNum(_paid.text) ?? cart.total);
@@ -418,6 +429,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       partyId: cart.customer?.id,
       subtotal: cart.subtotal,
       discount: cart.discount,
+      service: cart.service,
       tax: cart.tax,
       total: total,
       // Change given back is not money received.
@@ -430,6 +442,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ],
     );
     final id = await Db.saveSale(sale);
+    // Saudi Phase 2: sign now so the receipt carries the signed QR code.
+    if (app.zatcaPhase2) {
+      try {
+        final saved = await Db.sale(id);
+        if (saved != null) await Zatca.sign(saved);
+      } catch (e) {
+        if (mounted) toast(context, 'ZATCA: $e');
+      }
+    }
     if (!mounted) return;
     final change = paid > total ? paid - total : 0.0;
     await Navigator.pushReplacement(
@@ -500,6 +521,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ]),
             const SizedBox(height: 12),
+            NumField(
+              controller: _service,
+              label: '${tr('service')} %',
+              onChanged: (v) {
+                cart.servicePct = (parseNum(v) ?? 0).clamp(0, 100).toDouble();
+                cart.changed();
+              },
+            ),
+            const SizedBox(height: 12),
             SegmentedButton<String>(
               segments: [
                 for (final m in ['cash', 'card', 'transfer', 'credit']) ButtonSegment(value: m, label: Text(tr(m))),
@@ -527,6 +557,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 child: Column(children: [
                   KV(tr('subtotal'), app.money(cart.subtotal)),
                   if (cart.discount > 0) KV(tr('discount'), '- ${app.money(cart.discount)}'),
+                  if (cart.service > 0)
+                    KV('${tr('service')} ${app.number(cart.servicePct)}%', app.money(cart.service)),
                   if (app.taxMode != TaxMode.none) KV('${tr('tax')} ${app.number(app.taxRate)}%', app.money(cart.tax)),
                   const Divider(),
                   KV(tr('total'), app.money(cart.total), bold: true),

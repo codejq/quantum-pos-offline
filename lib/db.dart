@@ -18,8 +18,12 @@ class Db {
   static Future<Database> get db async => _db ??= await _open();
 
   static Future<Database> _open() async {
-    return openDatabase(await path(), version: 2, onUpgrade: (d, from, to) async {
+    return openDatabase(await path(), version: 3, onUpgrade: (d, from, to) async {
       if (from < 2) await d.execute('ALTER TABLE parties ADD COLUMN email TEXT');
+      if (from < 3) {
+        await d.execute('ALTER TABLE sales ADD COLUMN service REAL NOT NULL DEFAULT 0');
+        await d.execute(_zatcaTable);
+      }
     }, onCreate: (d, v) async {
       final b = d.batch();
       b.execute('''CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)''');
@@ -37,7 +41,8 @@ class Db {
         id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, party_id INTEGER,
         subtotal REAL NOT NULL, discount REAL NOT NULL DEFAULT 0, tax REAL NOT NULL DEFAULT 0,
         total REAL NOT NULL, paid REAL NOT NULL, method TEXT, note TEXT,
-        voided INTEGER NOT NULL DEFAULT 0)''');
+        voided INTEGER NOT NULL DEFAULT 0, service REAL NOT NULL DEFAULT 0)''');
+      b.execute(_zatcaTable);
       b.execute('''CREATE TABLE sale_items(
         id INTEGER PRIMARY KEY AUTOINCREMENT, sale_id INTEGER NOT NULL, product_id INTEGER,
         name TEXT NOT NULL, qty REAL NOT NULL, price REAL NOT NULL, cost REAL NOT NULL)''');
@@ -56,6 +61,13 @@ class Db {
       await b.commit(noResult: true);
     });
   }
+
+  /// Signed ZATCA documents: the invoice (388) of a sale, and the credit
+  /// note (381) issued when a reported sale is voided.
+  static const _zatcaTable = '''CREATE TABLE zatca_docs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, sale_id INTEGER NOT NULL, type TEXT NOT NULL,
+        uuid TEXT NOT NULL, icv INTEGER NOT NULL, hash TEXT NOT NULL, qr TEXT NOT NULL,
+        xml TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', message TEXT, created TEXT NOT NULL)''';
 
   static Future<void> close() async {
     await _db?.close();
@@ -257,6 +269,23 @@ class Db {
         'WHERE s.date>=? AND s.date<? ORDER BY s.date DESC',
         [from.toIso8601String(), to.toIso8601String()]);
     return rows.map((r) => Sale.fromMap(r, const [])).toList();
+  }
+
+  // ---------- ZATCA documents ----------
+  static Future<int> addZatcaDoc(Map<String, Object?> row) async => (await db).insert('zatca_docs', row);
+
+  static Future<Map<String, Object?>?> zatcaDoc(int saleId, String type) async {
+    final rows = await (await db).query('zatca_docs',
+        where: 'sale_id=? AND type=?', whereArgs: [saleId, type], orderBy: 'id DESC', limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  /// Documents not yet accepted by ZATCA, oldest first.
+  static Future<List<Map<String, Object?>>> zatcaPending() async =>
+      (await db).query('zatca_docs', where: "status<>'reported'", orderBy: 'id');
+
+  static Future<void> setZatcaStatus(int id, String status, String message) async {
+    await (await db).update('zatca_docs', {'status': status, 'message': message}, where: 'id=?', whereArgs: [id]);
   }
 
   // ---------- purchases ----------
