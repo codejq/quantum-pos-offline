@@ -8,6 +8,7 @@ OUT=web
 mkdir -p "$OUT"
 cd "$OUT"
 STEP=0
+sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || true
 pip3 install -q --user --break-system-packages openpyxl >/dev/null 2>&1 || pip3 install -q --user openpyxl >/dev/null 2>&1 || true
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
@@ -45,7 +46,7 @@ tapscroll() {
 result() { echo "RESULT $1: $2" | tee -a summary.txt; }
 check() { if [ "$2" = "$3" ]; then result "$1" OK; else result "$1" "FAIL (got '$2', want '$3')"; fi; }
 # Back to the home screen without leaving the app (that would stop the server).
-tohome() { for i in 1 2 3; do [ -n "$(find "New sale")" ] && return 0; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
+tohome() { for i in 1 2 3; do [ -n "$(find "New sale")$(find "بيع جديد")" ] && return 0; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
 home() { for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity" >/dev/null; sleep 4; }
 U=http://localhost:8080
 
@@ -155,6 +156,34 @@ check report-code "$(curl -s -b j -o report.json -w '%{http_code}' $U/api/report
 check settings-code "$(curl -s -b j -o settings.json -w '%{http_code}' $U/api/settings)" 200
 check settings-unauth "$(curl -s -o /dev/null -w '%{http_code}' $U/api/settings)" 401
 check sale-no-header "$(curl -s -b j -o /dev/null -w '%{http_code}' -d '{}' $U/api/sale)" 403
+
+# --- A4 invoice PDF, English then Arabic (page 1 rendered to a4-<lang>.png) ------------
+post /api/settings '{"store_name":"Quantum Test Store","store_phone":"0112345678","store_address":"King Fahd Road, Riyadh","receipt_footer":"Thank you"}' >/dev/null
+a4() { # $1 = lang tag
+  local id
+  id=$(post /api/sale "{\"lines\":[{\"id\":$P1,\"qty\":2},{\"id\":$(python3 -c 'import json;print(json.load(open("products2.json"))[1]["id"])'),\"qty\":1}],\"discount\":1,\"service\":10,\"method\":\"credit\",\"customer\":1}" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("id",""))')
+  curl -s -b j -D "a4-$1.headers" -o "a4-$1.pdf" "$U/api/sale/pdf?a4=1&id=$id"
+  echo "A4 $1 (sale $id):"; tr -d '' < "a4-$1.headers" | grep -iE "^HTTP|content-type|content-disposition"
+  grep -q " 200" "a4-$1.headers" && result "a4-$1-code" OK || result "a4-$1-code" FAIL
+  grep -qi "content-type: application/pdf" "a4-$1.headers" && result "a4-$1-type" OK || result "a4-$1-type" FAIL
+  grep -qi "content-disposition: inline" "a4-$1.headers" && result "a4-$1-inline" OK || result "a4-$1-inline" "FAIL ($(grep -i disposition a4-$1.headers | tr -d ''))"
+  [ "$(head -c 4 a4-$1.pdf)" = "%PDF" ] && result "a4-$1-pdf" OK || result "a4-$1-pdf" FAIL
+  pdftoppm -png -r 110 -f 1 -l 1 -singlefile "a4-$1.pdf" "a4-$1" && result "a4-$1-png" OK || result "a4-$1-png" FAIL
+  pdfinfo "a4-$1.pdf" 2>/dev/null | grep -E "Pages|Page size"
+}
+setlang() { # $1 = settings label, $2 = language row label, $3 = language name
+  tohome
+  adb shell input swipe 540 1700 540 900 400; sleep 2
+  tap "$1"; sleep 3
+  tapscroll "$2"$'
+'; sleep 2
+  tap "$3"; sleep 3
+}
+a4 en
+setlang Settings Language "العربية"
+a4 ar
+shot a4-ar-app
+setlang "الإعدادات" "اللغة" English
 
 # Lockout: 5 wrong PINs, then even the right one waits a minute.
 for i in 1 2 3 4 5; do curl -s -o /dev/null -H 'X-QP: 1' -d '{"pin":"111111"}' $U/api/login; done
