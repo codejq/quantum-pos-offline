@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -136,10 +137,13 @@ class Db {
     return rows.isEmpty ? null : Product.fromMap(rows.first);
   }
 
+  /// Ticks when products change outside the products screen (a web import).
+  static final productsChanged = ValueNotifier<int>(0);
+
   static Future<void> saveProduct(Product pr) async {
     final d = await db;
     if (pr.id == null) {
-      await d.insert('products', pr.toMap());
+      pr.id = await d.insert('products', pr.toMap());
     } else {
       await d.update('products', pr.toMap(), where: 'id=?', whereArgs: [pr.id]);
     }

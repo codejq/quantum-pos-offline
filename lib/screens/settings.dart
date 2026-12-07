@@ -14,6 +14,7 @@ import '../strings.dart';
 import '../widgets.dart';
 import 'home.dart';
 import 'smtp.dart';
+import 'web.dart';
 import 'zatca.dart';
 
 const countries = <String, String>{
@@ -308,6 +309,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _head(tr('data')),
         ListTile(leading: const Icon(Icons.backup_rounded), title: Text(tr('backup')), onTap: _backup),
         ListTile(leading: const Icon(Icons.settings_backup_restore_rounded), title: Text(tr('restore')), onTap: _restore),
+        ListTile(
+          leading: const Icon(Icons.computer_rounded),
+          title: Text(tr('web')),
+          subtitle: Text(tr('web_hint')),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WebScreen())),
+        ),
         _head(tr('about')),
         ListTile(
           leading: const Icon(Icons.info_outline_rounded),

@@ -36,10 +36,11 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
   - Receivables and payables, stock value, top products and expenses by category.
   - Reports export to PDF.
 - **Backup and restore** of the whole database to a single file.
+- **Web access:** open the app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone) to view products, import or export them as Excel (.xlsx or CSV), and download a backup.
 
 ### Roadmap
 
-- Excel (.xlsx) import and export for products, customers and invoices.
+- Excel (.xlsx) import and export for customers and invoices.
 - Bluetooth and USB ESC/POS thermal printers, with a printer settings page.
 - Egypt ETA e-receipt and e-invoice submission. This needs internet access and ETA credentials.
 - Chinese glyphs in PDF receipts. This needs a bundled CJK font.

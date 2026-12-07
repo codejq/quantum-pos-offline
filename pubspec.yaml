@@ -30,6 +30,10 @@ dependencies:
   pointycastle: ">=3.9.1"
   audioplayers: ">=6.1.0"
   package_info_plus: ">=8.0.0"
+  # Already in the tree through pdf/image; used for .xlsx import and export.
+  archive: ">=4.0.0"
+  xml: ">=6.5.0"
+  wakelock_plus: ">=1.2.0"
 
 dev_dependencies:
   flutter_test:

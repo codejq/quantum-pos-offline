@@ -24,7 +24,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
   @override
   void initState() {
     super.initState();
+    Db.productsChanged.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    Db.productsChanged.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
