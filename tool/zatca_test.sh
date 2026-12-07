@@ -9,7 +9,7 @@ OUT=zatca
 mkdir -p "$OUT"
 STEP=0
 
-shot() { STEP=$((STEP+1)); adb exec-out screencap -p > "$OUT/$(printf %02d $STEP)-$1.png"; texts > "$OUT/$(printf %02d $STEP)-$1.txt"; echo "shot $1"; }
+shot() { STEP=$((STEP+1)); local f="$OUT/$(printf %02d $STEP)-$1"; adb exec-out screencap -p > "$f.png"; texts > "$f.txt"; cp /tmp/ui.xml "$f.xml"; echo "shot $1"; }
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 
@@ -68,8 +68,40 @@ tapscroll() {
 typein() {
   adb shell input keyevent KEYCODE_MOVE_END
   for i in $(seq 1 30); do adb shell input keyevent KEYCODE_DEL; done
-  adb shell input text "$1"; sleep 1
+  adb shell input text "${1// /%s}"; sleep 1
 }
+
+# Scroll (up, then down) until $1 is on screen.
+seek() {
+  [ -n "$(find "$1")" ] && return 0
+  for k in $(seq 1 6); do adb shell input swipe 540 700 540 1500 400; sleep 1; [ -n "$(find "$1")" ] && return 0; done
+  for k in $(seq 1 16); do adb shell input swipe 540 1600 540 900 400; sleep 1; [ -n "$(find "$1")" ] && return 0; done
+  echo "NOT FOUND (seek): $1"; return 1
+}
+
+# Flutter puts a text field's label in the accessibility hint, which uiautomator
+# does not dump: tap the $2-th (1-based) text field below the text $1.
+edit_after() {
+  seek "$1" || return 1
+  dump
+  local b
+  b=$(python3 - "$1" "$2" <<'PY2'
+import re, sys, xml.etree.ElementTree as ET
+want, idx = sys.argv[1], int(sys.argv[2])
+nodes = list(ET.parse('/tmp/ui.xml').iter('node'))
+box = lambda n: list(map(int, re.findall(r'\d+', n.get('bounds'))))
+top = next(box(n)[3] for n in nodes if any(want in (n.get(k) or '') for k in ('text', 'content-desc')))
+eds = sorted((box(n) for n in nodes if 'EditText' in (n.get('class') or '') and box(n)[1] >= top - 5), key=lambda b: (b[1], b[0]))
+if len(eds) >= idx:
+    x1, y1, x2, y2 = eds[idx - 1]; print((x1 + x2) // 2, (y1 + y2) // 2)
+PY2
+)
+  [ -z "$b" ] && { echo "NO FIELD $2 below: $1"; return 1; }
+  adb shell input tap $b; sleep 1
+}
+
+# Set the $2-th text field below $1 to $3.
+fieldat() { edit_after "$1" "$2" && typein "$3" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; }
 
 # Text field labelled $1 (EditText), scrolled into view: set to $2.
 field() {
@@ -88,8 +120,8 @@ sale() { # $1 = discount, $2 = service %
   tap "New sale"; sleep 2
   tap "Orange juice"; tap "Milk 1 L"; tap "Bread"
   tap "Checkout" Button; sleep 2
-  field "Discount" "$1"
-  field "Service charge" "$2"
+  fieldat "Walk-in customer" 1 "$1"    # discount
+  fieldat "Walk-in customer" 2 "$2"    # service charge %
   shot "checkout-$3"
   tapscroll "Pay" Button; sleep 8
 }
@@ -115,17 +147,16 @@ shot settings
 
 # --- ZATCA screen: seller details, sandbox, OTP, connect -----------------------
 tapscroll "ZATCA e-invoicing (Phase 2)"; sleep 3
-field "Registered name" "Quantum Test Store"
-field "Commercial registration" "1010010000"
-field "Street" "King Fahd Road"
-field "Building number" "1234"
-field "District" "Al Olaya"
-field "City" "Riyadh"
-field "Postal code" "12345"
-field "Branch name" "Main branch"
-field "Business category" "Retail"
+# Registered name, CRN, street, building, district, city, postal code, branch, category:
+# tap the first field under the heading, then Tab to the next one.
+edit_after "Seller details" 1
+for v in "Quantum Test Store" 1010010000 "King Fahd Road" 1234 "Al Olaya" Riyadh 12345 "Main branch" Retail; do
+  typein "$v"; adb shell input keyevent KEYCODE_TAB; sleep 1
+done
+adb shell input keyevent KEYCODE_BACK; sleep 1
+shot seller
 tapscroll "Sandbox"
-field "OTP from the Fatoora portal" "123345"
+fieldat "Developer test portal" 1 123345
 tapscroll "Connect to ZATCA" Button; sleep 25
 shot connect
 texts | grep -qi "Connected to ZATCA" && result connect OK || result connect FAIL
