@@ -1,7 +1,7 @@
 name: quantum_pos
 description: Quantum POS - free offline point of sale, inventory and simple accounting.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
