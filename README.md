@@ -9,14 +9,17 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
 - **Selling**
   - Product grid with categories and search.
   - Barcode input from the camera or a USB/Bluetooth scanner.
+  - A short sound when an item is added, and a scanner beep when a barcode finds a product. Both can be turned off in Settings.
   - Change a line's quantity or price.
   - Invoice discount as an amount or a percent, with a maximum-discount setting.
+  - Service charge as a percent of the invoice, with a default in Settings.
   - Payment by cash, card, transfer or on credit, with change shown.
 - **Tax**
   - No tax, prices including tax, or tax added to prices, at any rate.
-  - **Saudi Arabia:** "Simplified Tax Invoice" receipts carry the ZATCA Phase 1 QR code.
+  - **Saudi Arabia:** "Simplified Tax Invoice" receipts carry the ZATCA QR code.
+  - **ZATCA Phase 2 (Fatoora):** connect the device to the sandbox, simulation or production portal with an OTP. Each sale is signed on the device as it is saved, and the receipt prints the signed QR, even offline. Invoices are reported from the invoice screen, in one batch from Settings, or automatically after each sale (off by default). Voiding a signed sale issues a credit note.
 - **Receipts**
-  - PDF sized for 80 mm, 58 mm or A4 paper.
+  - PDF sized for 80 mm, 58 mm or A4 paper, with your logo at the top.
   - Print through any Android print service, or share the PDF.
   - Optional automatic printing after each sale.
   - Send the PDF through WhatsApp, Gmail or any installed app.
@@ -38,7 +41,6 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
 
 - Excel (.xlsx) import and export for products, customers and invoices.
 - Bluetooth and USB ESC/POS thermal printers, with a printer settings page.
-- ZATCA Phase 2 (Fatoora): signed XML invoices, CSID onboarding and reporting. This needs internet access.
 - Egypt ETA e-receipt and e-invoice submission. This needs internet access and ETA credentials.
 - Chinese glyphs in PDF receipts. This needs a bundled CJK font.
 
