@@ -172,7 +172,7 @@ Future<Uint8List> invoiceA4Pdf(Sale s) async {
       );
 
   pw.Widget total(String k, String v, {bool strong = false}) => pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: strong ? 6 : 3),
+        padding: pw.EdgeInsets.symmetric(horizontal: 8, vertical: strong ? 6 : 3),
         color: strong ? accent : null,
         child: pw.Row(children: [
           pw.Expanded(child: pw.Text(k, style: strong ? head.copyWith(fontSize: 11) : normal)),
