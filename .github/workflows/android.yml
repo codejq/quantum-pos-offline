@@ -69,6 +69,23 @@ jobs:
       - name: Check the release signature
         run: |
           keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | head -12
+      - name: Play upload copy without native debug symbols
+        # The full bundle is over the size the Play Console upload accepts
+        # from our tooling; users never receive these symbols anyway.
+        if: hashFiles('android/key.properties') != ''
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
+        run: |
+          cd build/app/outputs/bundle/release
+          cp app-release.aab app-release-play.aab
+          zip -q -d app-release-play.aab 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/*'
+          zip -q -d app-release-play.aab 'META-INF/*' || true
+          jarsigner -digestalg SHA-256 -storetype "${KEYSTORE_TYPE:-pkcs12}"             -keystore "$GITHUB_WORKSPACE/android/app/upload-keystore"             -storepass "$KEYSTORE_PASSWORD" -keypass "${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"             app-release-play.aab "$KEY_ALIAS"
+          jarsigner -verify app-release-play.aab | tail -1
+          ls -la
       - name: Clean up signing files
         if: always()
         run: rm -f android/key.properties android/app/upload-keystore
@@ -78,6 +95,7 @@ jobs:
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/bundle/release/app-release-play.aab
             pubspec.lock
 
   emulator:
