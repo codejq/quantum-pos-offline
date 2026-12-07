@@ -13,6 +13,13 @@ pw.Font? _font;
 
 Future<pw.Font> _cairo() async => _font ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Cairo.ttf'));
 
+pw.Font? _titleFont;
+
+/// Lalezar for Arabic headings, Cairo otherwise.
+Future<pw.Font> _title() async => app.lang == 'ar'
+    ? _titleFont ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Lalezar-Regular.ttf'))
+    : _cairo();
+
 PdfPageFormat _format() {
   switch (app.paperSize) {
     case '58':
@@ -27,6 +34,7 @@ PdfPageFormat _format() {
 /// Builds the sale receipt as a PDF sized for the chosen paper.
 Future<Uint8List> receiptPdf(Sale s) async {
   final font = await _cairo();
+  final title = await _title();
   final fmt = _format();
   final roll = app.paperSize != 'a4';
   final dir = app.rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr;
@@ -44,7 +52,7 @@ Future<Uint8List> receiptPdf(Sale s) async {
     textDirection: dir,
     build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
       pw.Text(app.storeName.isEmpty ? tr('app') : app.storeName,
-          textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: roll ? 13 : 18, fontWeight: pw.FontWeight.bold)),
+          textAlign: pw.TextAlign.center, style: pw.TextStyle(font: title, fontSize: roll ? 14 : 20)),
       if (app.storeAddress.isNotEmpty) pw.Text(app.storeAddress, textAlign: pw.TextAlign.center, style: small),
       if (app.storePhone.isNotEmpty) pw.Text(app.storePhone, textAlign: pw.TextAlign.center, style: small),
       if (app.taxNumber.isNotEmpty)
@@ -96,13 +104,14 @@ Future<Uint8List> receiptPdf(Sale s) async {
 /// A generic A4 report: a title and sections of (label, value) rows.
 Future<void> sharePdfReport(String title, List<(String, List<(String, String)>)> sections) async {
   final font = await _cairo();
+  final titleFont = await _title();
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: font, bold: font));
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     textDirection: app.rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
     header: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Text(app.storeName.isEmpty ? tr('app') : app.storeName,
-          style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          style: pw.TextStyle(font: titleFont, fontSize: 18)),
       pw.Text(title, style: const pw.TextStyle(fontSize: 12)),
       pw.SizedBox(height: 8),
     ]),

@@ -36,10 +36,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/Cairo.ttf
+    - assets/fonts/Lalezar-Regular.ttf
   fonts:
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo.ttf
+    - family: Lalezar
+      fonts:
+        - asset: assets/fonts/Lalezar-Regular.ttf
 
 flutter_launcher_icons:
   android: true

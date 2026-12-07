@@ -55,6 +55,21 @@ back
 tap "Settings" && sleep 2
 shot 08-settings
 
+# Second pass in Arabic (right-to-left, Lalezar headings).
+adb shell pm clear "$PKG" >/dev/null
+adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity"
+sleep 10
+tap "English" && tap "العربية" && sleep 2
+shot ar-01-onboarding
+tap "ابدأ" && sleep 4
+shot ar-02-home
+tap "بيع جديد" && sleep 3
+tap "حليب"; tap "خبز"; tap "خبز"
+shot ar-03-sell
+tap "إتمام البيع" && sleep 2
+tap "دفع" && sleep 4
+shot ar-04-invoice
+
 # Fail the job if the app crashed at any point.
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then
   adb logcat -d | grep -A 30 "FATAL EXCEPTION" | head -80

@@ -46,6 +46,8 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
 
 [PolyForm Shield 1.0.0](LICENSE), Copyright (c) 2026 Quantum Billing, LLC.
 
+Bundled fonts are under the SIL Open Font License: [Cairo](assets/fonts/Cairo-OFL.txt) for body text and [Lalezar](assets/fonts/Lalezar-OFL.txt) for Arabic headings.
+
 You can use the app for free, including to run a shop or business. You may not sell it, or use its code to provide a product that competes with it.
 
 The source is published for transparency, so it is *source-available*. It is not "open source" in the OSI sense.

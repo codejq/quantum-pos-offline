@@ -20,7 +20,7 @@ class PosApp extends StatelessWidget {
 
   ThemeData _theme(Brightness b) {
     final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: b, secondary: accent);
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: 'Cairo',
@@ -35,6 +35,22 @@ class PosApp extends StatelessWidget {
         ),
       ),
       scaffoldBackgroundColor: b == Brightness.light ? const Color(0xFFF3F6FB) : null,
+    );
+    if (app.lang != 'ar') return base;
+    // Arabic: Lalezar for titles and headings, Cairo for body text.
+    TextStyle? display(TextStyle? s) => s?.copyWith(fontFamily: 'Lalezar', fontWeight: FontWeight.normal);
+    final t = base.textTheme;
+    return base.copyWith(
+      textTheme: t.copyWith(
+        displayLarge: display(t.displayLarge),
+        displayMedium: display(t.displayMedium),
+        displaySmall: display(t.displaySmall),
+        headlineLarge: display(t.headlineLarge),
+        headlineMedium: display(t.headlineMedium),
+        headlineSmall: display(t.headlineSmall),
+        titleLarge: display(t.titleLarge),
+        titleMedium: display(t.titleMedium),
+      ),
     );
   }
 

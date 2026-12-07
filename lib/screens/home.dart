@@ -90,7 +90,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(app.storeName.isEmpty ? tr('app') : app.storeName,
-                          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: app.lang == 'ar' ? 24 : 20,
+                              fontFamily: app.lang == 'ar' ? 'Lalezar' : null,
+                              fontWeight: app.lang == 'ar' ? FontWeight.normal : FontWeight.bold)),
                       Text(app.date(DateTime.now()), style: const TextStyle(color: Colors.white70)),
                     ]),
                   ),
