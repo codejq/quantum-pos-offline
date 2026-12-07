@@ -11,10 +11,29 @@ adb install -r "$APK"
 adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity"
 sleep 12
 
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
+shot() { noanr; adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
+
+# Close the emulator's own "<app> isn't responding" dialogs (Pixel Launcher on a slow CI GPU).
+noanr() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  local b
+  b=$(python3 - <<'PY2'
+import re, xml.etree.ElementTree as ET
+nodes = list(ET.parse('/tmp/ui.xml').iter('node'))
+if any("isn't responding" in (n.get('text') or '') for n in nodes):
+    for n in nodes:
+        if (n.get('text') or '') == 'Wait':
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds'))); print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY2
+)
+  [ -n "$b" ] && { echo "closed an ANR dialog"; adb shell input tap $b; sleep 2; }
+  return 0
+}
 
 # Tap the centre of the first UI node whose text or content-desc contains $1.
 tap() {
+  noanr
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   local b
