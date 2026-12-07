@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:quantum_pos/models.dart';
 import 'package:quantum_pos/receipt.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // In the app, Flutter's localizations load the date formats.
+  setUpAll(() => initializeDateFormatting());
 
   // No id and no customer: the PDF is built without touching the database.
   Sale sale(int lines) => Sale(
