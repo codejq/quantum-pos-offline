@@ -113,29 +113,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'exclusive': tr('tax_exclusive'),
     };
     return Scaffold(
-      appBar: AppBar(title: Text(tr('settings'))),
+      appBar: BlueBar(title: Text(tr('settings'))),
       body: ListView(children: [
         _head(tr('store')),
         ListTile(
-          leading: const Icon(Icons.storefront_outlined),
+          leading: const Icon(Icons.storefront_rounded),
           title: Text(tr('store_name')),
           subtitle: Text(app.storeName.isEmpty ? '-' : app.storeName),
           onTap: () => _text('store_name', tr('store_name'), app.storeName),
         ),
         ListTile(
-          leading: const Icon(Icons.phone_outlined),
+          leading: const Icon(Icons.phone_rounded),
           title: Text(tr('store_phone')),
           subtitle: Text(app.storePhone.isEmpty ? '-' : app.storePhone),
           onTap: () => _text('store_phone', tr('store_phone'), app.storePhone),
         ),
         ListTile(
-          leading: const Icon(Icons.place_outlined),
+          leading: const Icon(Icons.place_rounded),
           title: Text(tr('store_address')),
           subtitle: Text(app.storeAddress.isEmpty ? '-' : app.storeAddress),
           onTap: () => _text('store_address', tr('store_address'), app.storeAddress, lines: 2),
         ),
         ListTile(
-          leading: const Icon(Icons.flag_outlined),
+          leading: const Icon(Icons.flag_rounded),
           title: Text(tr('country')),
           subtitle: Text('${countries[app.country] ?? '🌐'}  ${tr('country_${app.country}')}'),
           onTap: () => _choose('country', tr('country'),
@@ -143,26 +143,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         _head(tr('language')),
         ListTile(
-          leading: const Icon(Icons.language),
+          leading: const Icon(Icons.language_rounded),
           title: Text(tr('language')),
           subtitle: Text(S.names[app.lang] ?? app.lang),
           onTap: () => _choose('lang', tr('language'), S.names, app.lang),
         ),
         ListTile(
-          leading: const Icon(Icons.payments_outlined),
+          leading: const Icon(Icons.payments_rounded),
           title: Text(tr('currency')),
           subtitle: Text(app.currency),
           onTap: () => _text('currency', tr('currency'), app.currency),
         ),
         ListTile(
-          leading: const Icon(Icons.pin_outlined),
+          leading: const Icon(Icons.pin_rounded),
           title: Text(tr('decimals')),
           subtitle: Text('${app.decimals}'),
           onTap: () => _choose('decimals', tr('decimals'), {'0': '0', '1': '1', '2': '2', '3': '3'}, '${app.decimals}'),
         ),
         _head(tr('tax_mode')),
         ListTile(
-          leading: const Icon(Icons.percent),
+          leading: const Icon(Icons.percent_rounded),
           title: Text(tr('tax_mode')),
           subtitle: Text(taxModes[app.taxMode.name]!),
           onTap: () => _choose('tax_mode', tr('tax_mode'), taxModes, app.taxMode.name),
@@ -175,32 +175,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => _text('tax_rate', tr('tax_rate'), app.number(app.taxRate), number: true),
           ),
         ListTile(
-          leading: const Icon(Icons.badge_outlined),
+          leading: const Icon(Icons.badge_rounded),
           title: Text(tr(app.country == 'SA' ? 'vat_number' : 'tax_number')),
           subtitle: Text(app.taxNumber.isEmpty ? '-' : app.taxNumber),
           onTap: () => _text('tax_number', tr('tax_number'), app.taxNumber),
         ),
         if (app.country == 'SA')
           ListTile(
-            leading: Icon(Icons.qr_code_2, color: app.zatcaEnabled ? Colors.green.shade700 : null),
+            leading: Icon(Icons.qr_code_2_rounded, color: app.zatcaEnabled ? Colors.green.shade700 : null),
             title: Text(tr('zatca')),
             subtitle: Text(tr(app.zatcaEnabled ? 'zatca_on' : 'zatca_off')),
           ),
         ListTile(
-          leading: const Icon(Icons.discount_outlined),
+          leading: const Icon(Icons.discount_rounded),
           title: Text(tr('max_discount')),
           subtitle: Text('${app.number(app.maxDiscountPct)}%'),
           onTap: () => _text('max_discount', tr('max_discount'), app.number(app.maxDiscountPct), number: true),
         ),
         _head(tr('printing')),
         ListTile(
-          leading: const Icon(Icons.receipt_outlined),
+          leading: const Icon(Icons.receipt_rounded),
           title: Text(tr('paper')),
           subtitle: Text({'80': '80 mm', '58': '58 mm', 'a4': 'A4'}[app.paperSize]!),
           onTap: () => _choose('paper', tr('paper'), {'80': '80 mm', '58': '58 mm', 'a4': 'A4'}, app.paperSize),
         ),
         SwitchListTile(
-          secondary: const Icon(Icons.print_outlined),
+          secondary: const Icon(Icons.print_rounded),
           title: Text(tr('auto_print')),
           value: app.autoPrint,
           onChanged: (v) async {
@@ -209,16 +209,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.short_text),
+          leading: const Icon(Icons.short_text_rounded),
           title: Text(tr('receipt_footer')),
           subtitle: Text(app.receiptFooter.isEmpty ? '-' : app.receiptFooter),
           onTap: () => _text('receipt_footer', tr('receipt_footer'), app.receiptFooter, lines: 3),
         ),
         ListTile(
-          leading: const Icon(Icons.alternate_email),
+          leading: const Icon(Icons.alternate_email_rounded),
           title: Text(tr('email_smtp')),
           subtitle: Text(app.get('smtp_user').isEmpty ? tr('smtp_not_set') : app.get('smtp_user')),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const SmtpScreen()));
             setState(() {});
@@ -226,7 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         _head(tr('inventory')),
         SwitchListTile(
-          secondary: const Icon(Icons.inventory_outlined),
+          secondary: const Icon(Icons.inventory_rounded),
           title: Text(tr('neg_stock')),
           value: app.allowNegativeStock,
           onChanged: (v) async {
@@ -235,22 +235,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.category_outlined),
+          leading: const Icon(Icons.category_rounded),
           title: Text(tr('categories')),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(Icons.chevron_right_rounded),
           onTap: _categories,
         ),
         _head(tr('data')),
-        ListTile(leading: const Icon(Icons.backup_outlined), title: Text(tr('backup')), onTap: _backup),
-        ListTile(leading: const Icon(Icons.settings_backup_restore), title: Text(tr('restore')), onTap: _restore),
+        ListTile(leading: const Icon(Icons.backup_rounded), title: Text(tr('backup')), onTap: _backup),
+        ListTile(leading: const Icon(Icons.settings_backup_restore_rounded), title: Text(tr('restore')), onTap: _restore),
         _head(tr('about')),
         ListTile(
-          leading: const Icon(Icons.info_outline),
+          leading: const Icon(Icons.info_outline_rounded),
           title: Text('${tr('app')} 0.1'),
           subtitle: Text(tr('license')),
         ),
         const ListTile(
-          leading: Icon(Icons.code),
+          leading: Icon(Icons.code_rounded),
           title: Text('github.com/codejq/quantum-pos-offline'),
         ),
         const SizedBox(height: 24),
@@ -302,16 +302,16 @@ class _CategoriesScreenState extends State<_CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('categories'))),
-      floatingActionButton: FloatingActionButton(onPressed: _add, child: const Icon(Icons.add)),
+      appBar: BlueBar(title: Text(tr('categories'))),
+      floatingActionButton: FloatingActionButton(onPressed: _add, child: const Icon(Icons.add_rounded)),
       body: _items.isEmpty
-          ? const Empty(icon: Icons.category_outlined)
+          ? const Empty(icon: Icons.category_rounded)
           : ListView(children: [
               for (final c in _items)
                 ListTile(
                   title: Text(c),
                   trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(Icons.delete_outline_rounded),
                     onPressed: () async {
                       await Db.deleteCategory(c);
                       _load();

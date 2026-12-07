@@ -35,13 +35,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final cs = Theme.of(context).colorScheme;
     final total = _items.fold<double>(0, (a, s) => a + s.total);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('purchases'))),
+      appBar: BlueBar(title: Text(tr('purchases'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchaseForm()));
           _load();
         },
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
         label: Text(tr('new_purchase')),
       ),
       body: Column(children: [
@@ -60,7 +60,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         const Divider(height: 1),
         Expanded(
           child: _items.isEmpty
-              ? const Empty(icon: Icons.shopping_bag_outlined)
+              ? const Empty(icon: Icons.shopping_cart_checkout_rounded)
               : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 80),
                   itemCount: _items.length,
@@ -155,12 +155,12 @@ class _PurchaseFormState extends State<PurchaseForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('new_purchase'))),
+      appBar: BlueBar(title: Text(tr('new_purchase'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         ListTile(
-          leading: const Icon(Icons.local_shipping_outlined),
+          leading: const Icon(Icons.local_shipping_rounded),
           title: Text(_supplier?.name ?? tr('supplier')),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () async {
             final p = await pickParty(context, 'S');
             if (p != null) setState(() => _supplier = p.id == null ? null : p);
@@ -176,10 +176,10 @@ class _PurchaseFormState extends State<PurchaseForm> {
               Expanded(flex: 2, child: NumField(controller: l.qty, label: tr('qty'), onChanged: (_) => setState(() {}))),
               const SizedBox(width: 8),
               Expanded(flex: 2, child: NumField(controller: l.cost, label: tr('cost'), onChanged: (_) => setState(() {}))),
-              IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _lines.remove(l))),
+              IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _lines.remove(l))),
             ]),
           ),
-        TextButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: Text(tr('add_item'))),
+        TextButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('add_item'))),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('update_cost')),
@@ -194,7 +194,7 @@ class _PurchaseFormState extends State<PurchaseForm> {
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: _lines.isEmpty ? null : _save,
-          icon: const Icon(Icons.check),
+          icon: const Icon(Icons.check_rounded),
           label: Text(tr('save')),
         ),
       ]),
@@ -209,7 +209,7 @@ class PurchaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${tr('purchase')} #$id')),
+      appBar: BlueBar(title: Text('${tr('purchase')} #$id')),
       body: FutureBuilder<Purchase?>(
         future: Db.purchase(id),
         builder: (context, snap) {
@@ -271,12 +271,12 @@ class _ProductPickerState extends State<ProductPicker> {
           Expanded(
             child: TextField(
               controller: _q,
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('search_or_scan')),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('search_or_scan')),
               onChanged: (_) => _load(),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.qr_code_scanner),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
             onPressed: () async {
               final c = await scanBarcode(context);
               if (c == null) return;
@@ -290,7 +290,7 @@ class _ProductPickerState extends State<ProductPicker> {
             },
           ),
           IconButton.filledTonal(
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductForm()));
               _load();

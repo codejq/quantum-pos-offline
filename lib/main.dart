@@ -12,7 +12,7 @@ Future<void> main() async {
   runApp(const PosApp());
 }
 
-const brand = Color(0xFF0E7468);
+const brand = Color(0xFF1565C0);
 const accent = Color(0xFFFFB74D);
 
 class PosApp extends StatelessWidget {
@@ -25,7 +25,16 @@ class PosApp extends StatelessWidget {
       colorScheme: scheme,
       fontFamily: 'Cairo',
       inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
-      appBarTheme: AppBarTheme(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary),
+      appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, foregroundColor: Colors.white),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: b == Brightness.light ? Colors.white : scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        ),
+      ),
+      scaffoldBackgroundColor: b == Brightness.light ? const Color(0xFFF3F6FB) : null,
     );
   }
 

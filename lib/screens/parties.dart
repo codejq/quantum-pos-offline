@@ -50,12 +50,12 @@ class _PartyPickerState extends State<_PartyPicker> {
           Expanded(
             child: TextField(
               controller: _q,
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('search')),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('search')),
               onChanged: (_) => _load(),
             ),
           ),
           IconButton.filledTonal(
-            icon: const Icon(Icons.person_add_alt),
+            icon: const Icon(Icons.person_add_alt_1_rounded),
             onPressed: () async {
               final p = await Navigator.push<Party>(
                   context, MaterialPageRoute(builder: (_) => PartyForm(party: Party(kind: kind, name: _q.text))));
@@ -67,13 +67,13 @@ class _PartyPickerState extends State<_PartyPicker> {
       Expanded(
         child: ListView(children: [
           ListTile(
-            leading: const Icon(Icons.person_off_outlined),
+            leading: const Icon(Icons.person_off_rounded),
             title: Text(kind == 'C' ? tr('walk_in') : tr('no_customer')),
             onTap: () => Navigator.pop(context, Party(kind: kind, name: '')),
           ),
           for (final p in _items)
             ListTile(
-              leading: const Icon(Icons.person_outline),
+              leading: const Icon(Icons.person_outline_rounded),
               title: Text(p.name),
               subtitle: (p.phone ?? '').isEmpty ? null : Text(p.phone!),
               trailing: p.balance.abs() < 0.005 ? null : Text(app.money(p.balance)),
@@ -115,21 +115,21 @@ class _PartiesScreenState extends State<PartiesScreen> {
     final cs = Theme.of(context).colorScheme;
     final total = _items.fold<double>(0, (a, p) => a + p.balance);
     return Scaffold(
-      appBar: AppBar(title: Text(tr(_customers ? 'customers' : 'suppliers'))),
+      appBar: BlueBar(title: Text(tr(_customers ? 'customers' : 'suppliers'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           await Navigator.push(
               context, MaterialPageRoute(builder: (_) => PartyForm(party: Party(kind: widget.kind, name: ''))));
           _load();
         },
-        child: const Icon(Icons.person_add_alt),
+        child: const Icon(Icons.person_add_alt_1_rounded),
       ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
             controller: _q,
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('search')),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('search')),
             onChanged: (_) => _load(),
           ),
         ),
@@ -141,7 +141,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
           ),
         Expanded(
           child: _items.isEmpty
-              ? const Empty(icon: Icons.people_alt_outlined)
+              ? const Empty(icon: Icons.groups_rounded)
               : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 80),
                   itemCount: _items.length,
@@ -203,7 +203,7 @@ class _PartyFormState extends State<PartyForm> {
     const gap = SizedBox(height: 12);
     final c = p.kind == 'C';
     return Scaffold(
-      appBar: AppBar(title: Text(p.id == null ? tr(c ? 'add_customer' : 'add_supplier') : p.name)),
+      appBar: BlueBar(title: Text(p.id == null ? tr(c ? 'add_customer' : 'add_supplier') : p.name)),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -226,7 +226,7 @@ class _PartyFormState extends State<PartyForm> {
           gap,
           TextFormField(controller: _note, maxLines: 2, decoration: InputDecoration(labelText: tr('note'))),
           const SizedBox(height: 24),
-          FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: Text(tr('save'))),
+          FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check_rounded), label: Text(tr('save'))),
         ]),
       ),
     );
@@ -307,22 +307,22 @@ class _PartyScreenState extends State<PartyScreen> {
     final c = p.kind == 'C';
     final bal = p.balance;
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text(p.name),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(Icons.edit_rounded),
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => PartyForm(party: p)));
               _load();
             },
           ),
-          IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+          IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: _delete),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _pay,
-        icon: const Icon(Icons.payments_outlined),
+        icon: const Icon(Icons.payments_rounded),
         label: Text(tr(c ? 'receive_payment' : 'make_payment')),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
@@ -342,7 +342,7 @@ class _PartyScreenState extends State<PartyScreen> {
         for (final e in _ledger)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(e['type'] == 'payment' ? Icons.payments_outlined : Icons.receipt_long_outlined),
+            leading: Icon(e['type'] == 'payment' ? Icons.payments_rounded : Icons.receipt_long_rounded),
             title: Text(e['type'] == 'payment'
                 ? '${tr('payment')}${(e['note'] as String? ?? '').isEmpty ? '' : ' - ${e['note']}'}'
                 : '${tr(e['type'] as String)} #${e['id']}'),

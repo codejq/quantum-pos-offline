@@ -34,7 +34,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final cs = Theme.of(context).colorScheme;
     final total = _items.where((s) => !s.voided).fold<double>(0, (a, s) => a + s.total);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('invoices'))),
+      appBar: BlueBar(title: Text(tr('invoices'))),
       body: Column(children: [
         PeriodBar(
           value: _period,
@@ -51,7 +51,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         const Divider(height: 1),
         Expanded(
           child: _items.isEmpty
-              ? const Empty(icon: Icons.receipt_long_outlined)
+              ? const Empty(icon: Icons.receipt_long_rounded)
               : ListView.separated(
                   itemCount: _items.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
@@ -126,7 +126,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final s = _s;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text('${tr('invoice')} #${widget.id}'),
         actions: [
           if (s != null && !s.voided)
@@ -140,7 +140,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
               if (widget.justSold) ...[
-                Icon(Icons.check_circle, size: 64, color: Colors.green.shade700),
+                Icon(Icons.check_circle_rounded, size: 64, color: Colors.green.shade700),
                 Text(tr('sale_saved'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
                 if (widget.change > 0.004)
                   Text('${tr('change')}: ${app.money(widget.change)}',
@@ -180,12 +180,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                      onPressed: () => printReceipt(s), icon: const Icon(Icons.print), label: Text(tr('print'))),
+                      onPressed: () => printReceipt(s), icon: const Icon(Icons.print_rounded), label: Text(tr('print'))),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                      onPressed: () => showSendSheet(context, s), icon: const Icon(Icons.send), label: Text(tr('send'))),
+                      onPressed: () => showSendSheet(context, s), icon: const Icon(Icons.send_rounded), label: Text(tr('send'))),
                 ),
               ]),
               if (widget.justSold) ...[
@@ -193,7 +193,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(context),
                   style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
-                  icon: const Icon(Icons.add_shopping_cart),
+                  icon: const Icon(Icons.add_shopping_cart_rounded),
                   label: Text(tr('new_sale')),
                 ),
               ],

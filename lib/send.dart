@@ -103,7 +103,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
-          leading: const Icon(Icons.share),
+          leading: const Icon(Icons.share_rounded),
           title: Text(tr('send_pdf')),
           subtitle: Text(tr('send_pdf_hint')),
           onTap: () {
@@ -112,7 +112,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.chat_outlined, color: Color(0xFF25D366)),
+          leading: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),
           title: Text(tr('whatsapp_chat')),
           subtitle: Text(phone.isEmpty ? tr('no_phone') : phone),
           enabled: phone.isNotEmpty,
@@ -122,7 +122,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.alternate_email),
+          leading: const Icon(Icons.alternate_email_rounded),
           title: Text(tr('email_smtp')),
           subtitle: Text(!smtpConfigured ? tr('smtp_not_set') : (email.isEmpty ? tr('no_email') : email)),
           enabled: smtpConfigured,

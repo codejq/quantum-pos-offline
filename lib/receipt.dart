@@ -109,7 +109,7 @@ Future<void> sharePdfReport(String title, List<(String, List<(String, String)>)>
     build: (_) => [
       for (final s in sections) ...[
         pw.Container(
-          color: PdfColors.teal50,
+          color: PdfColors.blue50,
           padding: const pw.EdgeInsets.all(4),
           child: pw.Text(s.$1, style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
         ),

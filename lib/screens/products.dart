@@ -61,27 +61,27 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text(tr(_low ? 'low_stock' : 'products')),
         actions: [
           IconButton(
             tooltip: tr('low_stock'),
-            icon: Icon(_low ? Icons.warning_amber_rounded : Icons.warning_amber_outlined),
+            icon: Icon(_low ? Icons.warning_amber_rounded : Icons.warning_amber_rounded),
             onPressed: () {
               setState(() => _low = !_low);
               _load();
             },
           ),
-          IconButton(tooltip: tr('scan'), icon: const Icon(Icons.qr_code_scanner), onPressed: _scan),
+          IconButton(tooltip: tr('scan'), icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
         ],
       ),
-      floatingActionButton: FloatingActionButton(onPressed: () => _edit(), child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: () => _edit(), child: const Icon(Icons.add_rounded)),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: TextField(
             controller: _q,
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('search_or_scan')),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('search_or_scan')),
             onChanged: (_) => _load(),
           ),
         ),
@@ -106,7 +106,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
           ),
         Expanded(
           child: _items.isEmpty
-              ? const Empty(icon: Icons.inventory_2_outlined)
+              ? const Empty(icon: Icons.inventory_2_rounded)
               : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 80),
                   itemCount: _items.length,
@@ -200,9 +200,9 @@ class _ProductFormState extends State<ProductForm> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 12, width: 12);
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text(tr(p.id == null ? 'add_product' : 'edit_product')),
-        actions: [if (p.id != null) IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete)],
+        actions: [if (p.id != null) IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: _delete)],
       ),
       body: Form(
         key: _form,
@@ -219,7 +219,7 @@ class _ProductFormState extends State<ProductForm> {
             decoration: InputDecoration(
               labelText: tr('barcode'),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.qr_code_scanner),
+                icon: const Icon(Icons.qr_code_scanner_rounded),
                 onPressed: () async {
                   final c = await scanBarcode(context);
                   if (c != null) _barcode.text = c;
@@ -262,7 +262,7 @@ class _ProductFormState extends State<ProductForm> {
             NumField(controller: _low, label: tr('low_stock_alert')),
           ],
           const SizedBox(height: 24),
-          FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: Text(tr('save'))),
+          FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check_rounded), label: Text(tr('save'))),
         ]),
       ),
     );

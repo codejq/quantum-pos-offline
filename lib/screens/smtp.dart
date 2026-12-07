@@ -61,7 +61,7 @@ class _SmtpScreenState extends State<SmtpScreen> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 12, width: 12);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('email_smtp'))),
+      appBar: BlueBar(title: Text(tr('email_smtp'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [
           for (final e in presets.entries)
@@ -115,7 +115,7 @@ class _SmtpScreenState extends State<SmtpScreen> {
           decoration: InputDecoration(
             labelText: tr('smtp_password'),
             suffixIcon: IconButton(
-              icon: Icon(_show ? Icons.visibility_off : Icons.visibility),
+              icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
               onPressed: () => setState(() => _show = !_show),
             ),
           ),
@@ -140,7 +140,7 @@ class _SmtpScreenState extends State<SmtpScreen> {
                 await _save();
                 if (context.mounted) Navigator.pop(context);
               },
-              icon: const Icon(Icons.check),
+              icon: const Icon(Icons.check_rounded),
               label: Text(tr('save')),
             ),
           ),

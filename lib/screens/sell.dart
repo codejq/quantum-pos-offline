@@ -131,9 +131,9 @@ class _SellScreenState extends State<SellScreen> {
         child: TextField(
           controller: _q,
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const Icon(Icons.search_rounded),
             hintText: tr('search_or_scan'),
-            suffixIcon: IconButton(icon: const Icon(Icons.qr_code_scanner), onPressed: _scan),
+            suffixIcon: IconButton(icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
           ),
           onChanged: (_) => _load(),
           // Hardware (USB/Bluetooth) scanners type the code and press Enter.
@@ -163,7 +163,7 @@ class _SellScreenState extends State<SellScreen> {
         child: _items.isEmpty
             ? Center(
                 child: TextButton.icon(
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add_rounded),
                   label: Text(tr('add_product')),
                   onPressed: () async {
                     await Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductForm()));
@@ -214,7 +214,7 @@ class _SellScreenState extends State<SellScreen> {
     ]);
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('sell'))),
+      appBar: BlueBar(title: Text(tr('sell'))),
       body: wide
           ? Row(children: [
               Expanded(flex: 3, child: grid),
@@ -236,7 +236,7 @@ class _SellScreenState extends State<SellScreen> {
                       Badge(
                         label: Text(app.number(cart.count)),
                         isLabelVisible: cart.lines.isNotEmpty,
-                        child: const Icon(Icons.shopping_cart),
+                        child: const Icon(Icons.shopping_cart_rounded),
                       ),
                       const SizedBox(width: 16),
                       Expanded(child: Text(tr('checkout'))),
@@ -342,9 +342,9 @@ class _LineTile extends StatelessWidget {
         child: Text('${app.money(line.price)}  ×  ${app.number(line.qty)}  =  ${app.money(line.total)}'),
       ),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: () => cart.setQty(line, line.qty - 1)),
+        IconButton(icon: const Icon(Icons.remove_circle_outline_rounded), onPressed: () => cart.setQty(line, line.qty - 1)),
         Text(app.number(line.qty), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => cart.setQty(line, line.qty + 1)),
+        IconButton(icon: const Icon(Icons.add_circle_outline_rounded), onPressed: () => cart.setQty(line, line.qty + 1)),
       ]),
     );
   }
@@ -443,12 +443,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text(tr('checkout')),
         actions: [
           IconButton(
             tooltip: tr('clear_cart'),
-            icon: const Icon(Icons.remove_shopping_cart_outlined),
+            icon: const Icon(Icons.remove_shopping_cart_rounded),
             onPressed: () async {
               if (await confirm(context, tr('clear_cart'))) {
                 cart.clear();
@@ -468,12 +468,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.person_outline),
+              leading: const Icon(Icons.person_outline_rounded),
               title: Text(cart.customer?.name ?? tr('walk_in')),
               subtitle: cart.customer == null || cart.customer!.balance == 0
                   ? null
                   : Text('${tr('balance')}: ${app.money(cart.customer!.balance)}'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: _pickCustomer,
             ),
             const SizedBox(height: 8),
@@ -539,7 +539,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             FilledButton.icon(
               onPressed: cart.lines.isEmpty || _saving ? null : _finish,
               style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
-              icon: const Icon(Icons.check_circle_outline),
+              icon: const Icon(Icons.check_circle_outline_rounded),
               label: Text(tr('pay'), style: const TextStyle(fontSize: 18)),
             ),
           ]);

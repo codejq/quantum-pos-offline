@@ -61,7 +61,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 TextField(controller: note, decoration: InputDecoration(labelText: tr('note'))),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.event),
+                  leading: const Icon(Icons.event_rounded),
                   title: Text(app.date(date)),
                   onTap: () async {
                     final d = await showDatePicker(
@@ -103,8 +103,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   Widget build(BuildContext context) {
     final total = _items.fold<double>(0, (a, e) => a + e.amount);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('expenses'))),
-      floatingActionButton: FloatingActionButton(onPressed: () => _edit(), child: const Icon(Icons.add)),
+      appBar: BlueBar(title: Text(tr('expenses'))),
+      floatingActionButton: FloatingActionButton(onPressed: () => _edit(), child: const Icon(Icons.add_rounded)),
       body: Column(children: [
         PeriodBar(
           value: _period,
@@ -121,7 +121,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         const Divider(height: 1),
         Expanded(
           child: _items.isEmpty
-              ? const Empty(icon: Icons.payments_outlined)
+              ? const Empty(icon: Icons.payments_rounded)
               : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 80),
                   itemCount: _items.length,

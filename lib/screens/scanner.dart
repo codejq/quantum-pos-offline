@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../app_state.dart';
+import '../widgets.dart';
 
 /// Opens the camera and returns the first barcode read, or null.
 Future<String?> scanBarcode(BuildContext context) =>
@@ -27,11 +28,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text(tr('scan')),
         actions: [
-          IconButton(icon: const Icon(Icons.flash_on), onPressed: () => _controller.toggleTorch()),
-          IconButton(icon: const Icon(Icons.cameraswitch), onPressed: () => _controller.switchCamera()),
+          IconButton(icon: const Icon(Icons.flashlight_on_rounded), onPressed: () => _controller.toggleTorch()),
+          IconButton(icon: const Icon(Icons.cameraswitch_rounded), onPressed: () => _controller.switchCamera()),
         ],
       ),
       body: Stack(children: [

@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../db.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../widgets.dart';
 import 'home.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -50,7 +51,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           const SizedBox(height: 24),
-          Icon(Icons.receipt_long, size: 80, color: cs.primary),
+          const Center(child: IconBadge(Icons.point_of_sale_rounded, Color(0xFF1565C0), size: 96)),
           const SizedBox(height: 12),
           Text(tr('welcome'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
           Text(tr('tagline'), textAlign: TextAlign.center, style: TextStyle(color: cs.primary)),
@@ -59,7 +60,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 24),
           DropdownButtonFormField<String>(
             initialValue: app.lang,
-            decoration: InputDecoration(labelText: tr('language'), prefixIcon: const Icon(Icons.language)),
+            decoration: InputDecoration(labelText: tr('language'), prefixIcon: const Icon(Icons.language_rounded)),
             items: [for (final e in S.names.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) async {
               if (v == null) return;

@@ -3,6 +3,47 @@ import 'package:flutter/services.dart';
 
 import 'app_state.dart';
 
+/// The app's blue gradient (top-start to bottom-end).
+const blueGradient = LinearGradient(
+  begin: AlignmentDirectional.topStart,
+  end: AlignmentDirectional.bottomEnd,
+  colors: [Color(0xFF0D47A1), Color(0xFF1976D2), Color(0xFF42A5F5)],
+);
+
+/// An [AppBar] painted with [blueGradient].
+class BlueBar extends AppBar {
+  BlueBar({super.key, super.title, super.actions, super.bottom})
+      : super(
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          flexibleSpace: const DecoratedBox(decoration: BoxDecoration(gradient: blueGradient)),
+        );
+}
+
+/// A rounded, softly tinted square with an icon: used for tiles and stats.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, this.color, {super.key, this.size = 48});
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [color, Color.lerp(color, Colors.white, 0.35)!],
+          ),
+          borderRadius: BorderRadius.circular(size * 0.3),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
+        ),
+        child: Icon(icon, color: Colors.white, size: size * 0.55),
+      );
+}
+
 double? parseNum(String s) {
   const ar = '٠١٢٣٤٥٦٧٨٩';
   var t = s.trim();
@@ -68,7 +109,7 @@ void toast(BuildContext context, String msg) {
 }
 
 class Empty extends StatelessWidget {
-  const Empty({super.key, this.icon = Icons.inbox_outlined});
+  const Empty({super.key, this.icon = Icons.inbox_rounded});
   final IconData icon;
 
   @override

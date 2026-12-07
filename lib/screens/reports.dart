@@ -66,13 +66,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final r = _r;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: BlueBar(
         title: Text(tr('reports')),
         actions: [
           if (r != null)
             IconButton(
               tooltip: 'PDF',
-              icon: const Icon(Icons.picture_as_pdf_outlined),
+              icon: const Icon(Icons.picture_as_pdf_rounded),
               onPressed: () => sharePdfReport('${tr('reports')} $_range', _sections(r)),
             ),
         ],
