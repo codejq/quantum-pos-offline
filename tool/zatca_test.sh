@@ -50,11 +50,16 @@ tap() {
   echo "NOT FOUND: $1"; return 1
 }
 
-# Scroll down until $1 is visible, then tap it.
+# Scroll (up first, then down) until $1 is visible, then tap it.
 tapscroll() {
-  for k in $(seq 1 12); do
+  [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
+  for k in $(seq 1 6); do
+    adb shell input swipe 540 700 540 1500 400; sleep 1
     [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
+  done
+  for k in $(seq 1 16); do
     adb shell input swipe 540 1600 540 900 400; sleep 1
+    [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
   done
   echo "NOT FOUND (scrolled): $1"; return 1
 }
@@ -102,7 +107,7 @@ adb shell input swipe 540 1700 540 900 400; sleep 2
 tap "Settings"; sleep 3
 tapscroll "Country"; sleep 2
 tapscroll "Saudi Arabia"; sleep 2
-tapscroll "Tax"; sleep 2
+tapscroll $'Tax\n'; sleep 2
 tap "Prices include tax"; sleep 2
 dialog_text "Tax rate" "15"
 dialog_text "VAT number" "399999999900003"
