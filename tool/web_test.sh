@@ -55,9 +55,8 @@ adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity" >/dev/n
 sleep 8
 tap "Start" && sleep 4          # onboarding with the 3 sample products
 
-# --- 1. Settings › Web access, switch on, address and PIN ----------------------
-adb shell input swipe 540 1700 540 900 400; sleep 2
-tap "Settings"; sleep 3
+# --- 1. Home › Web access tile, switch on, address and PIN ----------------------
+shot home
 tapscroll "Web access"; sleep 3
 tap "Off"; sleep 4
 shot web-on
@@ -126,6 +125,36 @@ PY
 
 check backup-code "$(curl -s -b j -o b.db -w '%{http_code}' $U/api/backup)" 200
 check backup-count "$(python3 -c 'import sqlite3;print(sqlite3.connect("b.db").execute("select count(*) from products").fetchone()[0])')" $((N+2))
+
+# --- Whole app over the API (1.3.0) ------------------------------------------------
+post() { curl -s -b j -H 'X-QP: 1' -H 'Content-Type: application/json' -d "$2" $U$1; }
+grep -q "__META__\|__T__" page.html && result page-placeholders "FAIL (left in page)" || result page-placeholders OK
+check meta-code "$(curl -s -b j -o meta.json -w '%{http_code}' $U/api/meta)" 200
+check home-code "$(curl -s -b j -o home.json -w '%{http_code}' $U/api/home)" 200
+P1=$(python3 -c 'import json;print(json.load(open("products2.json"))[0]["id"])')
+QUOTE=$(post /api/sale/quote "{\"lines\":[{\"id\":$P1,\"qty\":2}],\"discount\":1,\"service\":10}"); echo "quote: $QUOTE"
+echo "$QUOTE" | grep -q '"total"' && result quote OK || result quote "FAIL ($QUOTE)"
+SALE=$(post /api/sale "{\"lines\":[{\"id\":$P1,\"qty\":2}],\"discount\":1,\"service\":10,\"method\":\"cash\"}"); echo "sale: $SALE"
+SID=$(echo "$SALE" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("id",""))' 2>/dev/null)
+[ -n "$SID" ] && result sale OK || result sale "FAIL ($SALE)"
+curl -s -b j "$U/api/sales" > sales.json
+grep -q "\"id\":$SID" sales.json && result sales-list OK || result sales-list "FAIL ($(head -c 300 sales.json))"
+curl -s -b j "$U/api/sale?id=$SID" > sale.json; echo "sale detail: $(head -c 300 sale.json)"
+grep -q '"items"\|"lines"' sale.json && result sale-detail OK || result sale-detail "FAIL"
+curl -s -b j -o sale.pdf "$U/api/sale/pdf?id=$SID"
+[ "$(head -c 4 sale.pdf)" = "%PDF" ] && result sale-pdf OK || result sale-pdf "FAIL ($(head -c 200 sale.pdf))"
+VOID=$(post /api/sale/void "{\"id\":$SID}"); echo "void: $VOID"
+echo "$VOID" | grep -qi '"error"' && result void "FAIL ($VOID)" || result void OK
+PARTY=$(post /api/party/save '{"name":"Web Customer","kind":"C","phone":"0500000000"}'); echo "party: $PARTY"
+echo "$PARTY" | grep -qi '"error"' && result party-save "FAIL ($PARTY)" || result party-save OK
+curl -s -b j "$U/api/parties?kind=C" | grep -q "Web Customer" && result parties-list OK || result parties-list FAIL
+EXP=$(post /api/expense/save '{"amount":12.5,"category":"Rent","note":"web test"}'); echo "expense: $EXP"
+echo "$EXP" | grep -qi '"error"' && result expense-save "FAIL ($EXP)" || result expense-save OK
+curl -s -b j "$U/api/expenses" | grep -q "12.5" && result expenses-list OK || result expenses-list FAIL
+check report-code "$(curl -s -b j -o report.json -w '%{http_code}' $U/api/report)" 200
+check settings-code "$(curl -s -b j -o settings.json -w '%{http_code}' $U/api/settings)" 200
+check settings-unauth "$(curl -s -o /dev/null -w '%{http_code}' $U/api/settings)" 401
+check sale-no-header "$(curl -s -b j -o /dev/null -w '%{http_code}' -d '{}' $U/api/sale)" 403
 
 # Lockout: 5 wrong PINs, then even the right one waits a minute.
 for i in 1 2 3 4 5; do curl -s -o /dev/null -H 'X-QP: 1' -d '{"pin":"111111"}' $U/api/login; done
