@@ -211,36 +211,40 @@ Future<Uint8List> invoiceA4Pdf(Sale s) async {
       ]),
     ),
     build: (_) => [
-      // Store on one side, the invoice title and number on the other.
+      // Store on one side, the invoice title and number on the other, and
+      // the logo centred between them.
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            if (logo != null)
-              pw.Padding(
-                padding: const pw.EdgeInsets.only(bottom: 6),
-                child: pw.Image(logo, height: 60, fit: pw.BoxFit.contain),
-              ),
             pw.Text(store, style: pw.TextStyle(font: title, fontSize: 20, color: accent)),
             if (app.storeAddress.isNotEmpty) pw.Text(app.storeAddress, style: small),
             if (app.storePhone.isNotEmpty) pw.Text(app.storePhone, style: small),
             if (app.taxNumber.isNotEmpty) pw.Text('${tr('tax_number')}: ${app.taxNumber}', style: small),
           ]),
         ),
-        pw.SizedBox(width: 20),
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-          pw.Text(heading, style: pw.TextStyle(font: title, fontSize: 22, color: accent)),
-          pw.SizedBox(height: 6),
-          info(tr('invoice'), '#${s.id}'),
-          info(tr('date'), app.dateTime(s.date)),
-          info(tr('method'), tr(s.method)),
-          if (s.voided)
-            pw.Container(
-              margin: const pw.EdgeInsets.only(top: 6),
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.red, width: 1.5)),
-              child: pw.Text(tr('voided'), style: pw.TextStyle(fontSize: 14, color: PdfColors.red)),
-            ),
-        ]),
+        if (logo != null)
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 12),
+            child: pw.Image(logo, height: 80, width: 140, fit: pw.BoxFit.contain),
+          )
+        else
+          pw.SizedBox(width: 20),
+        pw.Expanded(
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+            pw.Text(heading, style: pw.TextStyle(font: title, fontSize: 22, color: accent)),
+            pw.SizedBox(height: 6),
+            info(tr('invoice'), '#${s.id}'),
+            info(tr('date'), app.dateTime(s.date)),
+            info(tr('method'), tr(s.method)),
+            if (s.voided)
+              pw.Container(
+                margin: const pw.EdgeInsets.only(top: 6),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.red, width: 1.5)),
+                child: pw.Text(tr('voided'), style: pw.TextStyle(fontSize: 14, color: PdfColors.red)),
+              ),
+          ]),
+        ),
       ]),
       pw.SizedBox(height: 14),
       pw.Container(height: 2, color: accent),
