@@ -54,18 +54,18 @@ tap() {
 tapscroll() {
   [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
   for k in $(seq 1 6); do
-    adb shell input swipe 540 700 540 1500 400; sleep 1
+    adb shell input swipe 540 500 540 1100 400; sleep 1
     [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
   done
   for k in $(seq 1 16); do
-    adb shell input swipe 540 1600 540 900 400; sleep 1
+    adb shell input swipe 540 1100 540 500 400; sleep 1
     [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
   done
   echo "NOT FOUND (scrolled): $1"; return 1
 }
 
 # Hide the keyboard if it is showing (a Back press otherwise leaves the screen).
-hidekb() { adb shell dumpsys input_method | grep -qiE "mInputShown=true|InputViewShown=true|mDecorViewVisible=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; return 0; }
+hidekb() { return 0; }   # Back would leave the screen when the keyboard is already hidden; scrolls stay above the keyboard instead
 
 # Type into the focused field, replacing its content.
 typein() {
@@ -77,8 +77,8 @@ typein() {
 # Scroll (up, then down) until $1 is on screen.
 seek() {
   [ -n "$(find "$1")" ] && return 0
-  for k in $(seq 1 6); do adb shell input swipe 540 700 540 1500 400; sleep 1; [ -n "$(find "$1")" ] && return 0; done
-  for k in $(seq 1 16); do adb shell input swipe 540 1600 540 900 400; sleep 1; [ -n "$(find "$1")" ] && return 0; done
+  for k in $(seq 1 6); do adb shell input swipe 540 500 540 1100 400; sleep 1; [ -n "$(find "$1")" ] && return 0; done
+  for k in $(seq 1 16); do adb shell input swipe 540 1100 540 500 400; sleep 1; [ -n "$(find "$1")" ] && return 0; done
   echo "NOT FOUND (seek): $1"; return 1
 }
 
