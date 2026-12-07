@@ -80,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _restore() async {
-    final r = await FilePicker.platform.pickFiles();
+    final r = await FilePicker.pickFiles();
     final path = r?.files.single.path;
     if (path == null || !mounted) return;
     if (!await confirm(context, tr('restore_confirm'))) return;
