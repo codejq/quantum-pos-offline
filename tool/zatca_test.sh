@@ -64,6 +64,9 @@ tapscroll() {
   echo "NOT FOUND (scrolled): $1"; return 1
 }
 
+# Hide the keyboard if it is showing (a Back press otherwise leaves the screen).
+hidekb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; return 0; }
+
 # Type into the focused field, replacing its content.
 typein() {
   adb shell input keyevent KEYCODE_MOVE_END
@@ -101,13 +104,12 @@ PY2
 }
 
 # Set the $2-th text field below $1 to $3.
-fieldat() { edit_after "$1" "$2" && typein "$3" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; }
+fieldat() { edit_after "$1" "$2" && typein "$3" && hidekb; }
 
 # Text field labelled $1 (EditText), scrolled into view: set to $2.
 field() {
   tapscroll "$1" EditText || return 1
-  typein "$2"
-  adb shell input keyevent KEYCODE_BACK; sleep 1   # hide the keyboard
+  typein "$2"; hidekb
 }
 
 # Settings row that opens a text dialog: tap $1, type $2, Save.
@@ -153,7 +155,7 @@ edit_after "Seller details" 1
 for v in "Quantum Test Store" 1010010000 "King Fahd Road" 1234 "Al Olaya" Riyadh 12345 "Main branch" Retail; do
   typein "$v"; adb shell input keyevent KEYCODE_TAB; sleep 1
 done
-adb shell input keyevent KEYCODE_BACK; sleep 1
+hidekb
 shot seller
 tapscroll "Sandbox"
 fieldat "Developer test portal" 1 123345
