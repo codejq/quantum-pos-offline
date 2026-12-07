@@ -65,7 +65,7 @@ tapscroll() {
 }
 
 # Hide the keyboard if it is showing (a Back press otherwise leaves the screen).
-hidekb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; return 0; }
+hidekb() { adb shell dumpsys input_method | grep -qiE "mInputShown=true|InputViewShown=true|mDecorViewVisible=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; return 0; }
 
 # Type into the focused field, replacing its content.
 typein() {
