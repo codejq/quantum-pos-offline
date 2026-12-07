@@ -161,7 +161,7 @@ tapscroll "Sandbox"
 fieldat "Developer test portal" 1 123345
 tapscroll "Connect to ZATCA" Button; sleep 25
 shot connect
-texts | grep -qi "Connected to ZATCA" && result connect OK || result connect FAIL
+seek "Connected to ZATCA" >/dev/null && result connect OK || result connect FAIL
 
 # --- Sale 1: discount + service charge, then "Send to ZATCA" --------------------
 sale 2 10 1
