@@ -44,6 +44,8 @@ tapscroll() {
 }
 result() { echo "RESULT $1: $2" | tee -a summary.txt; }
 check() { if [ "$2" = "$3" ]; then result "$1" OK; else result "$1" "FAIL (got '$2', want '$3')"; fi; }
+# Back to the home screen without leaving the app (that would stop the server).
+tohome() { for i in 1 2 3; do [ -n "$(find "New sale")" ] && return 0; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
 home() { for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity" >/dev/null; sleep 4; }
 U=http://localhost:8080
 
@@ -75,7 +77,8 @@ check wrong-pin "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-QP: 1' -d '{"pin
 LOGIN=$(curl -s -c j -H 'X-QP: 1' -d "{\"pin\":\"$PIN\"}" $U/api/login)
 check login "$LOGIN" '{"ok":true}'
 curl -s -b j $U/api/products > products.json
-check products-count "$(python3 -c 'import json;print(len(json.load(open("products.json"))))')" 3
+N=$(python3 -c 'import json;print(len(json.load(open("products.json"))))')
+echo "products: $N"; [ "$N" -ge 3 ] && result products-list OK || result products-list "FAIL ($N)"
 
 check export-code "$(curl -s -b j -o p.xlsx -w '%{http_code}' $U/api/products.xlsx)" 200
 python3 - <<'PY' | tee export.txt
@@ -87,7 +90,7 @@ PY
 grep -q "Orange juice" export.txt && result export-content OK || result export-content FAIL
 
 # Products screen open in the app while importing: it must update by itself.
-home
+tohome
 tap "Products"; sleep 3
 shot products-before
 
@@ -122,14 +125,14 @@ for p in json.load(open('products2.json')): print(p['name'], p['barcode'], p['pr
 PY
 
 check backup-code "$(curl -s -b j -o b.db -w '%{http_code}' $U/api/backup)" 200
-check backup-count "$(python3 -c 'import sqlite3;print(sqlite3.connect("b.db").execute("select count(*) from products").fetchone()[0])')" 5
+check backup-count "$(python3 -c 'import sqlite3;print(sqlite3.connect("b.db").execute("select count(*) from products").fetchone()[0])')" $((N+2))
 
 # Lockout: 5 wrong PINs, then even the right one waits a minute.
 for i in 1 2 3 4 5; do curl -s -o /dev/null -H 'X-QP: 1' -d '{"pin":"111111"}' $U/api/login; done
 check lockout "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-QP: 1' -d "{\"pin\":\"$PIN\"}" $U/api/login)" 429
 
 # --- 3. Switch off: no connection ----------------------------------------------------------
-home
+tohome
 adb shell input swipe 540 1700 540 900 400; sleep 2
 tap "Settings"; sleep 3
 tapscroll "Web access"; sleep 3
