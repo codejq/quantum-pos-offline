@@ -163,10 +163,12 @@ a4() { # $1 = lang tag
   local id
   id=$(post /api/sale "{\"lines\":[{\"id\":$P1,\"qty\":2},{\"id\":$(python3 -c 'import json;print(json.load(open("products2.json"))[1]["id"])'),\"qty\":1}],\"discount\":1,\"service\":10,\"method\":\"credit\",\"customer\":1}" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("id",""))')
   curl -s -b j -D "a4-$1.headers" -o "a4-$1.pdf" "$U/api/sale/pdf?a4=1&id=$id"
-  echo "A4 $1 (sale $id):"; tr -d '' < "a4-$1.headers" | grep -iE "^HTTP|content-type|content-disposition"
+  echo "A4 $1 (sale $id):"; tr -d '
+' < "a4-$1.headers" | grep -iE "^HTTP|content-type|content-disposition"
   grep -q " 200" "a4-$1.headers" && result "a4-$1-code" OK || result "a4-$1-code" FAIL
   grep -qi "content-type: application/pdf" "a4-$1.headers" && result "a4-$1-type" OK || result "a4-$1-type" FAIL
-  grep -qi "content-disposition: inline" "a4-$1.headers" && result "a4-$1-inline" OK || result "a4-$1-inline" "FAIL ($(grep -i disposition a4-$1.headers | tr -d ''))"
+  grep -qi "content-disposition: inline" "a4-$1.headers" && result "a4-$1-inline" OK || result "a4-$1-inline" "FAIL ($(grep -i disposition a4-$1.headers | tr -d '
+'))"
   [ "$(head -c 4 a4-$1.pdf)" = "%PDF" ] && result "a4-$1-pdf" OK || result "a4-$1-pdf" FAIL
   pdftoppm -png -r 110 -f 1 -l 1 -singlefile "a4-$1.pdf" "a4-$1" && result "a4-$1-png" OK || result "a4-$1-png" FAIL
   pdfinfo "a4-$1.pdf" 2>/dev/null | grep -E "Pages|Page size"
@@ -179,6 +181,38 @@ setlang() { # $1 = settings label, $2 = language row label, $3 = language name
 '; sleep 2
   tap "$3"; sleep 3
 }
+# Store logo through the phone's picker (the web API does not take 'logo').
+setlogo() {
+  adb push "$GITHUB_WORKSPACE/assets/icon/icon.png" /sdcard/Download/shoplogo.png >/dev/null 2>&1     || adb push ../assets/icon/icon.png /sdcard/Download/shoplogo.png >/dev/null
+  adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
+  sleep 3
+  tohome
+  adb shell input swipe 540 1700 540 900 400; sleep 2
+  tap "Settings"; sleep 3
+  tapscroll "Invoice logo"; sleep 5
+  shot logo-picker
+  # Photo picker: tap the first photo; DocumentsUI: tap the file by name.
+  dump
+  local b
+  b=$(python3 - <<'PY2'
+import re, xml.etree.ElementTree as ET
+nodes = list(ET.parse('/tmp/ui.xml').iter('node'))
+def centre(n):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds'))); return f"{(x1+x2)//2} {(y1+y2)//2}"
+for n in nodes:
+    if 'shoplogo' in (n.get('text') or '') + (n.get('content-desc') or ''): print(centre(n)); raise SystemExit
+for n in nodes:
+    d = (n.get('content-desc') or '')
+    if d.startswith('Photo') or d.startswith('Image') or 'photo taken' in d.lower(): print(centre(n)); raise SystemExit
+PY2
+)
+  if [ -n "$b" ]; then adb shell input tap $b; sleep 3; else echo "logo: nothing to pick"; fi
+  tap "Done" >/dev/null 2>&1 || tap "Add" >/dev/null 2>&1 || true
+  sleep 3
+  shot logo-set
+  grep -q "Printed at the top of invoices" "$(ls *-logo-set.txt)" && result logo-set OK || result logo-set FAIL
+}
+setlogo
 a4 en
 setlang Settings Language "العربية"
 a4 ar
