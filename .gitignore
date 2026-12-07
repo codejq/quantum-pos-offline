@@ -35,4 +35,5 @@ windows/
 *.p12
 key.properties
 
-screenshots/
+# Emulator test output at the root; docs/screenshots is the website's.
+/screenshots/
