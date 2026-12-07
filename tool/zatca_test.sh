@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# ZATCA Phase 2 end-to-end test in the app, against the ZATCA developer sandbox:
+# seller setup, onboarding (OTP 123345), a sale with discount + service charge,
+# "Send to ZATCA", auto-send, void -> credit note, "Send pending".
+# Writes screenshots and screen texts to zatca/, and a summary at the end.
+set -u
+PKG=com.quantumbilling.pos
+OUT=zatca
+mkdir -p "$OUT"
+STEP=0
+
+shot() { STEP=$((STEP+1)); adb exec-out screencap -p > "$OUT/$(printf %02d $STEP)-$1.png"; texts > "$OUT/$(printf %02d $STEP)-$1.txt"; echo "shot $1"; }
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+
+# All visible texts on screen, one per line.
+texts() {
+  dump
+  python3 - <<'PY'
+import xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    for k in ('text', 'content-desc', 'hint'):
+        v = (n.get(k) or '').strip()
+        if v: print(v.replace('\n', ' | '))
+PY
+}
+
+# Centre of the first node whose text/content-desc/hint contains $1 ($2 = class filter, optional).
+find() {
+  dump
+  python3 - "$1" "${2:-}" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want, cls = sys.argv[1], sys.argv[2]
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    if cls and cls not in (n.get('class') or ''): continue
+    if any(want in (n.get(k) or '') for k in ('text', 'content-desc', 'hint')):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        if x2 > x1 and y2 > y1:
+            print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+}
+
+tap() {
+  local b
+  for i in 1 2 3; do
+    b=$(find "$1" "${2:-}")
+    if [ -n "$b" ]; then adb shell input tap $b; sleep 2; return 0; fi
+    sleep 2
+  done
+  echo "NOT FOUND: $1"; return 1
+}
+
+# Scroll down until $1 is visible, then tap it.
+tapscroll() {
+  for k in $(seq 1 12); do
+    [ -n "$(find "$1" "${2:-}")" ] && { tap "$1" "${2:-}"; return; }
+    adb shell input swipe 540 1600 540 900 400; sleep 1
+  done
+  echo "NOT FOUND (scrolled): $1"; return 1
+}
+
+# Type into the focused field, replacing its content.
+typein() {
+  adb shell input keyevent KEYCODE_MOVE_END
+  for i in $(seq 1 30); do adb shell input keyevent KEYCODE_DEL; done
+  adb shell input text "$1"; sleep 1
+}
+
+# Text field labelled $1 (EditText), scrolled into view: set to $2.
+field() {
+  tapscroll "$1" EditText || return 1
+  typein "$2"
+  adb shell input keyevent KEYCODE_BACK; sleep 1   # hide the keyboard
+}
+
+# Settings row that opens a text dialog: tap $1, type $2, Save.
+dialog_text() { tapscroll "$1" && typein "$2" && tap "Save"; }
+
+home() { for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity" >/dev/null; sleep 4; }
+
+sale() { # $1 = discount, $2 = service %
+  home
+  tap "New sale"; sleep 2
+  tap "Orange juice"; tap "Milk 1 L"; tap "Bread"
+  tap "Checkout" Button; sleep 2
+  field "Discount" "$1"
+  field "Service charge" "$2"
+  shot "checkout-$3"
+  tapscroll "Pay" Button; sleep 8
+}
+
+result() { echo "RESULT $1: $2" | tee -a "$OUT/summary.txt"; }
+
+adb shell pm clear "$PKG" >/dev/null   # the screenshot test leaves the app in Arabic
+adb logcat -c
+adb shell am start -n "$PKG/com.quantumbilling.quantum_pos.MainActivity" >/dev/null
+sleep 8
+tap "Start" && sleep 4    # first run: onboarding with sample products
+
+# --- Settings: Saudi Arabia, prices include tax 15 %, VAT number ---------------
+adb shell input swipe 540 1700 540 900 400; sleep 2
+tap "Settings"; sleep 3
+tapscroll "Country"; sleep 2
+tapscroll "Saudi Arabia"; sleep 2
+tapscroll "Tax"; sleep 2
+tap "Prices include tax"; sleep 2
+dialog_text "Tax rate" "15"
+dialog_text "VAT number" "399999999900003"
+shot settings
+
+# --- ZATCA screen: seller details, sandbox, OTP, connect -----------------------
+tapscroll "ZATCA e-invoicing (Phase 2)"; sleep 3
+field "Registered name" "Quantum Test Store"
+field "Commercial registration" "1010010000"
+field "Street" "King Fahd Road"
+field "Building number" "1234"
+field "District" "Al Olaya"
+field "City" "Riyadh"
+field "Postal code" "12345"
+field "Branch name" "Main branch"
+field "Business category" "Retail"
+tapscroll "Sandbox"
+field "OTP from the Fatoora portal" "123345"
+tapscroll "Connect to ZATCA" Button; sleep 25
+shot connect
+texts | grep -qi "Connected to ZATCA" && result connect OK || result connect FAIL
+
+# --- Sale 1: discount + service charge, then "Send to ZATCA" --------------------
+sale 2 10 1
+shot invoice1
+tapscroll "Send to ZATCA"; sleep 12
+shot invoice1-sent
+texts | grep -q "Reported to ZATCA" && result send OK || result send FAIL
+
+# --- Auto-send on, sale 2 reports by itself -------------------------------------
+home
+adb shell input swipe 540 1700 540 900 400; sleep 2
+tap "Settings"; sleep 3
+tapscroll "ZATCA e-invoicing (Phase 2)"; sleep 3
+tapscroll "Send invoices automatically"; sleep 2
+shot autosend-on
+sale 0 5 2
+sleep 10
+shot invoice2
+texts | grep -q "Reported to ZATCA" && result autosend OK || result autosend FAIL
+
+# --- Void sale 2 -> credit note, send it ----------------------------------------
+tap "Show menu" || tap "More options"
+tap "Void invoice"; sleep 2
+tap "OK" Button
+sleep 12
+shot void
+texts | grep -q "Credit note" && result creditnote-card OK || result creditnote-card FAIL
+if texts | grep -q "Credit note • Reported to ZATCA"; then result creditnote-sent OK
+else tapscroll "Send to ZATCA"; sleep 12; shot creditnote-sent
+     texts | grep -q "Credit note • Reported to ZATCA" && result creditnote-sent OK || result creditnote-sent FAIL; fi
+
+# --- Send pending ----------------------------------------------------------------
+home
+adb shell input swipe 540 1700 540 900 400; sleep 2
+tap "Settings"; sleep 3
+tapscroll "ZATCA e-invoicing (Phase 2)"; sleep 3
+tapscroll "Send pending invoices"; sleep 15
+shot send-pending
+
+# --- Errors ------------------------------------------------------------------------
+grep -h -i -E "rejected|error|failed|exception|invalid" "$OUT"/*.txt | sort -u > "$OUT/error-texts.txt"
+adb logcat -d | grep -A 30 "FATAL EXCEPTION" > "$OUT/fatal.txt" || true
+adb logcat -d -s flutter:* > "$OUT/flutter-log.txt" || true
+echo "== error texts on screen"; cat "$OUT/error-texts.txt"
+echo "== fatal"; head -40 "$OUT/fatal.txt"
+echo "== summary"; cat "$OUT/summary.txt"

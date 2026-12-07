@@ -151,9 +151,13 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
-          script: bash tool/emulator_test.sh out/build/app/outputs/flutter-apk/app-test.apk
+          script: |
+            bash tool/emulator_test.sh out/build/app/outputs/flutter-apk/app-test.apk
+            bash tool/zatca_test.sh || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots-${{ github.run_number }}
-          path: screenshots/
+          path: |
+            screenshots/
+            zatca/
