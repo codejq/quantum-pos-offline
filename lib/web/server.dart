@@ -224,12 +224,13 @@ class WebServer {
     } on HttpException {
       return _json(q, 413, {'error': tr('import_bad_file')});
     }
+    final Map<String, Object> result;
     try {
-      final r = await importProducts(bytes);
-      return _json(q, 200, r.toJson());
+      result = (await importProducts(bytes)).toJson();
     } on ImportError catch (e) {
       return _json(q, 400, {'error': '$e'});
     }
+    return _json(q, 200, result);
   }
 
   static Future<void> _backup(HttpRequest q) async {
