@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
+import '../billing_link.dart';
 import '../db.dart';
 import '../strings.dart';
 import '../widgets.dart';
@@ -364,6 +365,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const ListTile(
           leading: Icon(Icons.code_rounded),
           title: Text('github.com/codejq/quantum-pos-offline'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.open_in_new_rounded),
+          title: Text(tr('more_need')),
+          subtitle: Text(tr('more_from_us')),
+          onTap: openBilling,
         ),
         const SizedBox(height: 24),
       ]),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../billing_link.dart';
 import '../db.dart';
 import '../models.dart';
 import '../receipt.dart';
@@ -29,8 +30,10 @@ class ReportsScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: BlueBar(title: Text(tr('reports'))),
-      body: GridView.count(
-        padding: const EdgeInsets.all(12),
+      body: ListView(padding: const EdgeInsets.all(12), children: [
+        GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 5 : 3,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
@@ -55,7 +58,18 @@ class ReportsScreen extends StatelessWidget {
               ),
             ),
         ],
-      ),
+        ),
+        // A plain footnote, opened only when tapped.
+        InkWell(
+          onTap: openBilling,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+            child: Text(tr('more_reports'),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, decoration: TextDecoration.underline)),
+          ),
+        ),
+      ]),
     );
   }
 }

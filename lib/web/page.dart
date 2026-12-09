@@ -70,7 +70,7 @@ const webPage = r'''<!DOCTYPE html>
   .stat small { opacity: .85; display: block; margin-bottom: 4px; }
   .stat b { font-size: 22px; }
   .stat.warn { background: linear-gradient(135deg, #ef6c00, #ffa726); }
-  .upgrade { display: block; margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: #E3F2FD; color: #0D47A1; font-weight: 600; font-size: 14px; }
+  .footnote { display: block; margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted, #6b7785); text-decoration: underline; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
   .tile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 10px; text-align: center; color: var(--text); font-weight: 600; }
   .tile span { display: block; width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 10px; }
@@ -325,10 +325,8 @@ async function route() {
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
 // ------------------------------------------------------------------ home
-views.home = async () => h('div', {},
-  h('div', { class: 'tiles' }, pages.slice(1).map(([p, c]) => h('a', { class: 'tile', href: '#/' + p }, h('span', { style: 'background:' + c }), t(p)))),
-  h('a', { class: 'upgrade', target: '_blank', rel: 'noopener',
-    href: M.lang === 'ar' ? 'https://www.quantum-billing.com/ar/' : 'https://www.quantum-billing.com/en' }, t('upgrade_banner')));
+views.home = async () => h('div', { class: 'tiles' },
+  pages.slice(1).map(([p, c]) => h('a', { class: 'tile', href: '#/' + p }, h('span', { style: 'background:' + c }), t(p))));
 
 // ------------------------------------------------------------------ sell
 const cart = { lines: [], discount: '', pct: false, service: null, method: 'cash', paid: '', customer: '', note: '', staff: '' };
@@ -922,7 +920,9 @@ const snapshotReports = ['receivables', 'payables', 'inventory_report'];
 views.reports = async (kind) => {
   if (!kind) return h('div', {}, h('h2', {}, t('reports')),
     h('div', { class: 'tiles' }, reportTiles().map(([p, c]) =>
-      h('a', { class: 'tile', href: p === 'commissions' ? '#/commissions' : '#/reports/' + p }, h('span', { style: 'background:' + c }), t(p)))));
+      h('a', { class: 'tile', href: p === 'commissions' ? '#/commissions' : '#/reports/' + p }, h('span', { style: 'background:' + c }), t(p)))),
+    h('a', { class: 'footnote', target: '_blank', rel: 'noopener',
+      href: M.lang === 'ar' ? 'https://www.quantum-billing.com/ar/' : 'https://www.quantum-billing.com/en' }, t('more_reports')));
   const snapshot = snapshotReports.includes(kind);
   const query = '?kind=' + kind + (snapshot ? '' : '&' + q(reportState).slice(1));
   const title = h('h2', {}, h('a', { href: '#/reports' }, back()), t(kind), h('span', { class: 'grow' }),
