@@ -37,7 +37,12 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
   - Receivables and payables, stock value, top products and expenses by category.
   - Reports export to PDF.
 - **Backup and restore** of the whole database to a single file.
-- **Web access:** open the whole app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone): sell, invoices (receipt or A4 invoice PDF, void, ZATCA send), products with Excel (.xlsx or CSV) import and export, customers and suppliers with payments and statements, purchases, expenses, reports and the main settings, plus a backup download.
+- **Appointments and staff** (on by default for salons, clinics and services; any store can switch them on)
+  - Book appointments with a customer, time, duration, service and staff member; a warning when the staff member is already booked.
+  - Send the booking confirmation by WhatsApp or email, and WhatsApp reminders; the wording is editable.
+  - Choose who did each item (or the whole sale) at checkout; staff commission rates are saved with the sale.
+  - Staff commissions report for a week, a month or any range, net of discount and tax, with PDF.
+- **Web access:** open the whole app from a browser on a computer on the same Wi-Fi (address and PIN shown on the phone): sell, invoices (receipt or A4 invoice PDF, void, ZATCA send), appointments, staff and commissions, products with Excel (.xlsx or CSV) import and export, customers and suppliers with payments and statements, purchases, expenses, reports and the main settings, plus a backup download.
 
 ### Roadmap
 
