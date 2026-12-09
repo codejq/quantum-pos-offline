@@ -190,8 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: Icon(k == 'booking_msg' ? Icons.mark_email_read_rounded : Icons.notifications_active_rounded),
               title: Text(tr(k == 'booking_msg' ? 'confirmation_msg' : 'reminder_msg')),
-              subtitle: Text('${app.get(k).isEmpty ? tr(k) : app.get(k)}
-${tr('msg_fields')}'),
+              subtitle: Text([app.get(k).isEmpty ? tr(k) : app.get(k), tr('msg_fields')].join('\n')),
               isThreeLine: true,
               onTap: () => _text(k, tr(k == 'booking_msg' ? 'confirmation_msg' : 'reminder_msg'),
                   app.get(k).isEmpty ? tr(k) : app.get(k), lines: 4),
