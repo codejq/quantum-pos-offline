@@ -310,7 +310,7 @@ async function route() {
   if (name === 'customers' || name === 'suppliers') lastParties = name;
   const fn = views[name] || views.home;
   fill($('nav'), ...pages.map(([p, c]) => h('a', { href: '#/' + p, class: name === p || (name === 'invoice' && p === 'invoices') ||
-    (name === 'party' && p === lastParties) || (name === 'purchase' && p === 'purchases') || (name === 'commissions' && p === 'staff') ? 'on' : null },
+    (name === 'party' && p === lastParties) || (name === 'purchase' && p === 'purchases') || (name === 'commissions' && p === 'reports') ? 'on' : null },
     h('span', { class: 'dot', style: 'background:' + c }), t(p))));
   const mine = ++page;
   const view = $('view');
@@ -324,16 +324,8 @@ async function route() {
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
 // ------------------------------------------------------------------ home
-views.home = async () => {
-  const s = await api('/api/home');
-  return h('div', {},
-    h('div', { class: 'stats' },
-      h('div', { class: 'stat' }, h('small', {}, t('today_sales')), h('b', {}, money(s.sales))),
-      h('div', { class: 'stat' }, h('small', {}, t('today_profit')), h('b', {}, money(s.profit))),
-      h('div', { class: 'stat' }, h('small', {}, t('invoices_count')), h('b', {}, s.count)),
-      h('a', { class: 'stat' + (s.low ? ' warn' : ''), href: '#/products/low' }, h('small', {}, t('low_stock')), h('b', {}, s.low))),
-    h('div', { class: 'tiles' }, pages.slice(1).map(([p, c]) => h('a', { class: 'tile', href: '#/' + p }, h('span', { style: 'background:' + c }), t(p)))));
-};
+views.home = async () => h('div', { class: 'tiles' },
+  pages.slice(1).map(([p, c]) => h('a', { class: 'tile', href: '#/' + p }, h('span', { style: 'background:' + c }), t(p))));
 
 // ------------------------------------------------------------------ sell
 const cart = { lines: [], discount: '', pct: false, service: null, method: 'cash', paid: '', customer: '', note: '', staff: '' };
@@ -908,7 +900,7 @@ views.commissions = async () => {
   const list = await api('/api/commissions' + q(commissionState));
   const sum = (k) => list.reduce((a, r) => a + r[k], 0);
   return h('div', {},
-    h('h2', {}, h('a', { href: '#/staff' }, back()), t('commissions')),
+    h('h2', {}, h('a', { href: '#/reports' }, back()), t('commissions')),
     periodBar(commissionState, () => go('#/commissions')),
     h('p', { class: 'muted' }, t('commissions_hint')),
     list.length ? h('div', {}, table([
@@ -920,12 +912,27 @@ views.commissions = async () => {
 
 // ------------------------------------------------------------------ reports
 const reportState = {};
-views.reports = async () => {
+const reportTiles = () => [['financial_summary', '#2E7D32'], ['sales_report', '#1565C0'], ['product_profit', '#00897B'],
+  ['tax_report', '#6A1B9A'], ['expense_report', '#D81B60'], ['purchase_report', '#EF6C00'], ['receivables', '#0288D1'],
+  ['payables', '#6D4C41'], ['inventory_report', '#546E7A']].concat(M.bookings ? [['commissions', '#455A64']] : []);
+const snapshotReports = ['receivables', 'payables', 'inventory_report'];
+views.reports = async (kind) => {
+  if (!kind) return h('div', {}, h('h2', {}, t('reports')),
+    h('div', { class: 'tiles' }, reportTiles().map(([p, c]) =>
+      h('a', { class: 'tile', href: p === 'commissions' ? '#/commissions' : '#/reports/' + p }, h('span', { style: 'background:' + c }), t(p)))));
+  const snapshot = snapshotReports.includes(kind);
+  const query = '?kind=' + kind + (snapshot ? '' : '&' + q(reportState).slice(1));
+  const title = h('h2', {}, h('a', { href: '#/reports' }, back()), t(kind), h('span', { class: 'grow' }),
+    h('a', { class: 'btn light', href: '/api/report/pdf' + query, target: '_blank' }, 'PDF'));
+  const bar = snapshot ? null : periodBar(reportState, () => go('#/reports/' + kind));
+  if (kind !== 'financial_summary') {
+    const list = await api('/api/report/sections' + query);
+    return h('div', {}, title, bar, list.map(([name, rows]) => h('div', { class: 'card' }, h('h3', {}, name),
+      rows.length ? rows.map(([k, v]) => kv(k, v)) : h('p', { class: 'muted' }, t('nothing')))));
+  }
   const r = await api('/api/report' + q(reportState));
   const section = (title, rows) => h('div', { class: 'card' }, h('h3', {}, title), rows.map(([k, v]) => kv(k, v)));
-  return h('div', {},
-    h('h2', {}, t('reports'), h('span', { class: 'grow' }), M.bookings ? h('a', { class: 'btn light', href: '#/commissions' }, t('commissions')) : null),
-    periodBar(reportState, () => go('#/reports')),
+  return h('div', {}, title, bar,
     h('div', { class: 'stats' },
       h('div', { class: 'stat' }, h('small', {}, t('sales')), h('b', {}, money(r.sales))),
       h('div', { class: 'stat' + (r.net < 0 ? ' warn' : '') }, h('small', {}, t('net_profit')), h('b', {}, money(r.net)))),

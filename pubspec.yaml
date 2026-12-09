@@ -1,7 +1,7 @@
 name: quantum_pos
 description: Quantum POS - free offline point of sale, inventory and simple accounting.
 publish_to: 'none'
-version: 1.5.0+1
+version: 1.6.0+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -40,6 +40,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ">=4.0.0"
   flutter_launcher_icons: ">=0.14.1"
+  # Runs the database code in unit tests on the desktop.
+  sqflite_common_ffi: ">=2.3.0"
 
 flutter:
   uses-material-design: true

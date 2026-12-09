@@ -5,6 +5,7 @@ import '../booking.dart';
 import '../db.dart';
 import '../models.dart';
 import '../receipt.dart';
+import '../reports_data.dart';
 import '../send.dart' show smtpConfigured, smtpSend, waNumber;
 import '../screens/sell.dart' show Cart, CartLine;
 import '../strings.dart';
@@ -131,6 +132,16 @@ class Api {
       // ---- reports and settings
       case ('GET', '/api/report'):
         return _report(_range(q).$1, _range(q).$2);
+      case ('GET', '/api/report/sections'):
+        return [
+          for (final s in await reportSections(_reportKind(q), _range(q).$1, _range(q).$2))
+            [s.$1, [for (final r in s.$2) [r.$1, r.$2]]],
+        ];
+      case ('GET', '/api/report/pdf'):
+        final kind = _reportKind(q);
+        final (from, to) = _range(q);
+        return ApiFile(await reportPdf(reportTitle(kind, from, to), await reportSections(kind, from, to)),
+            'application/pdf', '$kind.pdf');
       case ('GET', '/api/settings'):
         return {for (final k in settingKeys) k: app.get(k)};
       case ('POST', '/api/settings'):
@@ -147,6 +158,12 @@ class Api {
   static String? _text(Object? v) {
     final s = '${v ?? ''}'.trim();
     return s.isEmpty ? null : s;
+  }
+
+  static String _reportKind(Map<String, String> q) {
+    final kind = q['kind'] ?? '';
+    if (kind != 'financial_summary' && !reportKinds.contains(kind)) throw ApiError(tr('not_found'), 404);
+    return kind;
   }
 
   /// from/to as yyyy-mm-dd; to is inclusive here and exclusive in the database.

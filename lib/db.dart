@@ -301,6 +301,13 @@ class Db {
     return rows.map((r) => Sale.fromMap(r, const [])).toList();
   }
 
+  /// SQL for a sale line's net value (sale_items i JOIN sales s): after the
+  /// invoice discount, with its share of the service charge, without tax.
+  static const netLine = 'i.qty*i.price'
+      ' * (CASE WHEN s.subtotal>0 THEN (s.subtotal-s.discount)/s.subtotal ELSE 1 END)'
+      ' * (CASE WHEN (s.subtotal-s.discount+s.service)>0'
+      ' THEN (s.total-s.tax)/(s.subtotal-s.discount+s.service) ELSE 1 END)';
+
   // ---------- staff ----------
   static Future<List<Staff>> staff({bool all = false}) async {
     final rows = await (await db).query('staff', where: all ? null : 'active=1', orderBy: 'name');
@@ -323,13 +330,9 @@ class Db {
   /// invoice discount and without tax, and the commission at the rate saved
   /// with the sale.
   static Future<List<StaffCommission>> commissions(DateTime from, DateTime to) async {
-    const net = 'i.qty*i.price'
-        ' * (CASE WHEN s.subtotal>0 THEN (s.subtotal-s.discount)/s.subtotal ELSE 1 END)'
-        ' * (CASE WHEN (s.subtotal-s.discount+s.service)>0'
-        ' THEN (s.total-s.tax)/(s.subtotal-s.discount+s.service) ELSE 1 END)';
     final rows = await (await db).rawQuery(
-        'SELECT i.staff_id id, COALESCE(st.name, \'#\' || i.staff_id) name, SUM(i.qty) q, SUM($net) n, '
-        'SUM($net * i.commission_pct / 100) c '
+        'SELECT i.staff_id id, COALESCE(st.name, \'#\' || i.staff_id) name, SUM(i.qty) q, SUM($netLine) n, '
+        'SUM($netLine * i.commission_pct / 100) c '
         'FROM sale_items i JOIN sales s ON s.id=i.sale_id LEFT JOIN staff st ON st.id=i.staff_id '
         'WHERE s.voided=0 AND i.staff_id IS NOT NULL AND s.date>=? AND s.date<? '
         'GROUP BY i.staff_id ORDER BY c DESC, n DESC',

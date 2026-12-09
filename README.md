@@ -32,12 +32,12 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
   - Voiding an invoice returns its items to stock.
 - **Customers and suppliers**
   - Balances, payments and account statements.
-- **Expenses and reports**
-  - Sales, tax, cost of goods sold, gross and net profit.
-  - Receivables and payables, stock value, top products and expenses by category.
-  - Reports export to PDF.
+- **Expenses and reports:** a Reports page with one icon per report, each for any period and with PDF export:
+  - Financial summary: sales, tax, cost of goods sold, gross and net profit, with a sales chart.
+  - Sales (by day or month, payment method and customer, voided invoices), profit by product with margins, and a tax (VAT) report.
+  - Expenses by category, purchases by supplier, customer and supplier balances, inventory valuation and low stock, and staff commissions.
 - **Backup and restore** of the whole database to a single file.
-- **Appointments and staff** (on by default for salons, clinics and services; any store can switch them on)
+- **Appointments and staff** (on by default; can be switched off in Settings)
   - Book appointments with a customer, time, duration, service and staff member; a warning when the staff member is already booked.
   - Send the booking confirmation by WhatsApp or email, and WhatsApp reminders; the wording is editable.
   - Choose who did each item (or the whole sale) at checkout; staff commission rates are saved with the sale.

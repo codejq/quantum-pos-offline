@@ -316,8 +316,13 @@ Future<void> printInvoiceA4(Sale s) async {
   await Printing.layoutPdf(onLayout: (_) async => bytes, name: 'invoice-${s.id}', format: PdfPageFormat.a4);
 }
 
-/// A generic A4 report: a title and sections of (label, value) rows.
+/// Shares a generic A4 report.
 Future<void> sharePdfReport(String title, List<(String, List<(String, String)>)> sections) async {
+  await Printing.sharePdf(bytes: await reportPdf(title, sections), filename: 'report.pdf');
+}
+
+/// A generic A4 report: a title and sections of (label, value) rows.
+Future<Uint8List> reportPdf(String title, List<(String, List<(String, String)>)> sections) async {
   final font = await _cairo();
   final titleFont = await _title();
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: font, bold: font));
@@ -346,7 +351,7 @@ Future<void> sharePdfReport(String title, List<(String, List<(String, String)>)>
       ],
     ],
   ));
-  await Printing.sharePdf(bytes: await doc.save(), filename: 'report.pdf');
+  return doc.save();
 }
 
 Future<void> printReceipt(Sale s) async {

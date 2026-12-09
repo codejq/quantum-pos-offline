@@ -53,10 +53,8 @@ class AppState extends ChangeNotifier {
   /// What the store does: retail, restaurant, salon, clinic, services or other.
   String get activity => _s['activity'] ?? 'retail';
 
-  /// Appointments, staff and commissions. On by default for stores that sell
-  /// services; any store can switch them on or off in Settings.
-  bool get bookingsOn =>
-      (_s['bookings'] ?? (const {'salon', 'clinic', 'services'}.contains(activity) ? '1' : '0')) == '1';
+  /// Appointments, staff and commissions: on unless switched off in Settings.
+  bool get bookingsOn => (_s['bookings'] ?? '1') == '1';
 
   /// Length of a new appointment, in minutes.
   int get defaultDuration => (double.tryParse(_s['booking_minutes'] ?? '') ?? 30).round().clamp(5, 600).toInt();
