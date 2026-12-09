@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../widgets.dart';
@@ -108,10 +109,44 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                const UpgradeBanner(),
               ]),
             ),
           ],
         ),
+    );
+  }
+}
+
+/// A small link to Quantum Billing for stores that outgrow this app.
+class UpgradeBanner extends StatelessWidget {
+  const UpgradeBanner({super.key});
+
+  static String get url =>
+      app.lang == 'ar' ? 'https://www.quantum-billing.com/ar/' : 'https://www.quantum-billing.com/en';
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      color: cs.primaryContainer,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(children: [
+            Icon(Icons.rocket_launch_rounded, color: cs.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(tr('upgrade_banner'),
+                  style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w600, fontSize: 13)),
+            ),
+            Icon(app.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: cs.primary),
+          ]),
+        ),
+      ),
     );
   }
 }

@@ -397,6 +397,7 @@ class S {
     'expected_profit': ['Expected profit', 'الربح المتوقع', 'Beneficio esperado', 'Bénéfice attendu', 'Profitto previsto', '预期利润'],
     'out_of_stock': ['Out of stock', 'نفد من المخزون', 'Sin existencias', 'En rupture', 'Esaurito', '缺货'],
     'stock_by_cat': ['By category (cost / value)', 'حسب الفئة (التكلفة / القيمة)', 'Por categoría (coste / valor)', 'Par catégorie (coût / valeur)', 'Per categoria (costo / valore)', '按分类（成本 / 价值）'],
+    'upgrade_banner': ['Is your business growing and needs a bigger system? Tap here and try Quantum Billing', 'نظامك توسّع وتحتاج نظاماً أكبر؟ انقر هنا وجرّب كوانتم بيلنج', '', '', '', ''],
     'import_row_failed': ['Row {n}: not saved:', 'الصف {n}: لم يُحفظ:', 'Fila {n}: no guardada:', 'Ligne {n} : non enregistrée :', 'Riga {n}: non salvata:', '第 {n} 行：未保存：'],
   };
 }
