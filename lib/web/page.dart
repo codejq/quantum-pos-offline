@@ -270,6 +270,7 @@ const pages = [
   ['home', '#1565C0'], ['sell', '#1565C0'], ['products', '#00897B'], ['invoices', '#5E35B1'], ['customers', '#0288D1'],
   ['suppliers', '#6D4C41'], ['purchases', '#EF6C00'], ['expenses', '#D81B60'], ['reports', '#2E7D32'], ['settings', '#546E7A'],
 ];
+if (M.bookings) pages.splice(2, 0, ['appointments', '#7B1FA2'], ['staff', '#455A64']);
 function showLogin() {
   $('shell').hidden = true; $('logout').hidden = true; $('login').hidden = false;
   setTimeout(() => $('pin').focus(), 0);
@@ -309,7 +310,7 @@ async function route() {
   if (name === 'customers' || name === 'suppliers') lastParties = name;
   const fn = views[name] || views.home;
   fill($('nav'), ...pages.map(([p, c]) => h('a', { href: '#/' + p, class: name === p || (name === 'invoice' && p === 'invoices') ||
-    (name === 'party' && p === lastParties) || (name === 'purchase' && p === 'purchases') ? 'on' : null },
+    (name === 'party' && p === lastParties) || (name === 'purchase' && p === 'purchases') || (name === 'commissions' && p === 'staff') ? 'on' : null },
     h('span', { class: 'dot', style: 'background:' + c }), t(p))));
   const mine = ++page;
   const view = $('view');
@@ -335,11 +336,13 @@ views.home = async () => {
 };
 
 // ------------------------------------------------------------------ sell
-const cart = { lines: [], discount: '', pct: false, service: null, method: 'cash', paid: '', customer: '', note: '' };
-function resetCart() { Object.assign(cart, { lines: [], discount: '', pct: false, service: null, method: 'cash', paid: '', customer: '', note: '' }); }
+const cart = { lines: [], discount: '', pct: false, service: null, method: 'cash', paid: '', customer: '', note: '', staff: '' };
+function resetCart() { Object.assign(cart, { lines: [], discount: '', pct: false, service: null, method: 'cash', paid: '', customer: '', note: '', staff: '' }); }
 
 views.sell = async () => {
-  const [products, customers, cats] = await Promise.all([api('/api/products'), api('/api/parties?kind=C'), api('/api/categories')]);
+  const [products, customers, cats, staff] = await Promise.all([api('/api/products'), api('/api/parties?kind=C'), api('/api/categories'),
+    M.bookings ? api('/api/staff') : []]);
+  const staffOptions = (value) => { const s = h('select', {}, h('option', { value: '' }, t('no_staff')), staff.map((x) => h('option', { value: x.id }, x.name))); s.value = value || ''; return s; };
   const byId = new Map(products.map((p) => [p.id, p]));
   cart.lines = cart.lines.filter((l) => byId.has(l.id));
   if (cart.service === null) cart.service = M.servicePct;
@@ -352,8 +355,8 @@ views.sell = async () => {
   const payBtn = h('button', { class: 'big' }, t('pay'));
 
   function addProduct(p, qty = 1) {
-    const l = cart.lines.find((x) => x.id === p.id);
-    if (l) l.qty = r2(l.qty + qty); else cart.lines.push({ id: p.id, qty, price: p.price });
+    const l = cart.lines.find((x) => x.id === p.id && (x.staff || '') === (cart.staff || ''));
+    if (l) l.qty = r2(l.qty + qty); else cart.lines.push({ id: p.id, qty, price: p.price, staff: cart.staff || '' });
     drawCart();
   }
   function drawGrid() {
@@ -375,7 +378,7 @@ views.sell = async () => {
 
   let quoteTimer, quoteSeq = 0;
   function body() {
-    return { lines: cart.lines.map((l) => ({ id: l.id, qty: l.qty, price: l.price })), discount: parse(cart.discount) || 0, pct: cart.pct,
+    return { lines: cart.lines.map((l) => ({ id: l.id, qty: l.qty, price: l.price, staff: l.staff || null })), discount: parse(cart.discount) || 0, pct: cart.pct,
       service: parse(cart.service) || 0, method: cart.method, paid: cart.paid === '' ? null : parse(cart.paid), customer: cart.customer || null, note: cart.note };
   }
   function quote() {
@@ -404,8 +407,11 @@ views.sell = async () => {
       const p = byId.get(l.id);
       const qty = h('input', { value: num(l.qty), inputmode: 'decimal', onchange: () => { const v = parse(qty.value); if (v != null) { l.qty = v; } if (!(l.qty > 0)) cart.lines.splice(cart.lines.indexOf(l), 1); drawCart(); } });
       const price = h('input', { value: num(l.price), inputmode: 'decimal', title: t('price'), onchange: () => { const v = parse(price.value); if (v != null && v >= 0) l.price = v; drawCart(); } });
+      // Who does this item, when the store has staff.
+      let who = null;
+      if (staff.length) { who = staffOptions(l.staff); who.style.marginTop = '4px'; who.onchange = () => { l.staff = who.value; }; }
       return h('tr', {},
-        h('td', {}, h('div', {}, p.name), h('small', { class: 'muted' }, money(l.price * l.qty))),
+        h('td', {}, h('div', {}, p.name), h('small', { class: 'muted' }, money(l.price * l.qty)), who),
         h('td', {}, price),
         h('td', { class: 'n' }, h('span', { class: 'qty' },
           h('button', { class: 'light', onclick: () => { l.qty = r2(l.qty - 1); if (l.qty <= 0) cart.lines.splice(cart.lines.indexOf(l), 1); drawCart(); } }, '−'),
@@ -428,6 +434,8 @@ views.sell = async () => {
     h('button', { class: 'chip' + (cart.method === m ? ' on' : ''), onclick: () => { cart.method = m; if (m === 'credit') { cart.paid = ''; paid.value = ''; } drawMethods(); quote(); } }, t(m))));
   drawMethods();
   const note = h('input', { value: cart.note, style: 'width:100%', oninput: () => { cart.note = note.value; } });
+  const doneBy = staffOptions(cart.staff);
+  doneBy.onchange = () => { cart.staff = doneBy.value; cart.lines.forEach((l) => { l.staff = doneBy.value; }); drawCart(); };
 
   payBtn.onclick = async () => {
     payBtn.disabled = true;
@@ -456,6 +464,7 @@ views.sell = async () => {
         h('h3', {}, t('cart')), lines,
         h('div', { class: 'form', style: 'margin-top:12px;grid-template-columns:1fr 1fr' },
           field(t('customer'), customer, 'wide'),
+          staff.length ? field(t('done_by_all'), doneBy, 'wide') : null,
           field(t('discount'), h('div', { class: 'bar' }, h('div', { class: 'grow' }, discount), pct)),
           field(t('service') + ' %', service),
           h('div', { class: 'wide' }, methods),
@@ -754,13 +763,168 @@ views.expenses = async () => {
     ], list, async (e) => { if (await expenseForm(e, cats)) route(); }));
 };
 
+// ------------------------------------------------------------------ appointments
+const hm = (iso) => iso.slice(11, 16);
+const statusTag = (st) => h('span', { class: 'tag' + (st === 'done' ? ' green' : st === 'booked' ? '' : ' red') }, t('st_' + st));
+
+// Opens WhatsApp with the reminder (or confirmation) in a new tab. The tab is
+// opened before the request so the browser does not block it.
+async function sendWhatsApp(a, kind) {
+  if (!a.phone) { toast(t('no_phone'), true); return; }
+  const w = window.open('', '_blank');
+  const r = await run(() => api('/api/appointment/message', { id: a.id, kind }));
+  if (r && r.wa && w) w.location = r.wa; else if (w) w.close();
+}
+
+async function sendConfirmation(a) {
+  const email = h('input', { type: 'email', value: a.email || '', style: 'width:100%' });
+  const r = await modal(t('send_confirmation'), h('div', { class: 'form' },
+    h('p', { class: 'muted wide' }, a.name + '  ·  ' + day(a.start) + '  ' + hm(a.start)),
+    M.smtp ? field(t('email'), email, 'wide') : h('p', { class: 'muted wide' }, t('smtp_not_set'))),
+  [[t('later'), null], ...(M.smtp ? [[t('email_smtp'), 'email', 'light']] : []), [t('whatsapp_chat'), 'wa']]);
+  if (r === 'wa') await sendWhatsApp(a, 'confirm');
+  if (r === 'email' && await run(() => api('/api/appointment/email', { id: a.id, to: email.value }))) toast(t('sent'));
+}
+
+async function appointmentForm(a, d, staff, customers, products) {
+  const isNew = !a;
+  a = a || { start: d + 'T' + (d === ymd(new Date()) ? String(Math.min(23, new Date().getHours() + 1)).padStart(2, '0') : '10') + ':00', minutes: M.duration };
+  const who = h('select', {}, h('option', { value: '' }, '—'), customers.map((c) => h('option', { value: c.id }, c.name)));
+  who.value = a.party || '';
+  const name = h('input', { value: a.name || '' });
+  const phone = h('input', { type: 'tel', value: a.phone || '' });
+  const email = h('input', { type: 'email', value: a.email || '' });
+  who.onchange = () => {
+    const c = customers.find((x) => String(x.id) === who.value);
+    if (c) { name.value = c.name; phone.value = c.phone || ''; email.value = c.email || ''; }
+  };
+  const date = h('input', { type: 'date', value: a.start.slice(0, 10) });
+  const time = h('input', { type: 'time', value: hm(a.start) });
+  const minutes = h('select', {}, [...new Set([15, 20, 30, 45, 60, 90, 120, 180, 240, a.minutes])].sort((x, y) => x - y)
+    .map((m) => h('option', { value: m }, m + ' ' + t('minutes'))));
+  minutes.value = a.minutes;
+  const service = h('input', { value: a.service || '', list: 'services' });
+  const st = h('select', {}, h('option', { value: '' }, t('no_staff')), staff.map((x) => h('option', { value: x.id }, x.name)));
+  st.value = a.staff || '';
+  const note = h('input', { value: a.note || '' });
+  const r = await modal(isNew ? t('new_appointment') : t('appointment'), h('div', { class: 'form' },
+    field(t('choose_customer'), who, 'wide'), field(t('customer_name'), name), field(t('phone'), phone), field(t('email'), email),
+    field(t('date'), date), field(t('time'), time), field(t('duration'), minutes),
+    field(t('service_name'), service), field(t('staff_member'), st), field(t('note'), note, 'wide'),
+    h('datalist', { id: 'services' }, products.map((p) => h('option', { value: p.name })))),
+  [[t('cancel'), null], [t('save'), 'save']]);
+  if (r !== 'save') return null;
+  const body = { id: a.id, start: date.value + 'T' + (time.value || '10:00'), minutes: Number(minutes.value), party: who.value || null,
+    name: name.value, phone: phone.value, email: email.value, service: service.value, staff: st.value || null, note: note.value };
+  let s = await run(() => api('/api/appointment/save', body));
+  if (s && s.clash !== undefined) {
+    if (!await confirmBox(t('staff_busy').replace('{staff}', s.clash))) return null;
+    s = await run(() => api('/api/appointment/save', Object.assign(body, { force: true })));
+  }
+  if (!s || !s.id) return null;
+  if (isNew) await sendConfirmation(Object.assign(body, { id: s.id, start: body.start }));
+  return body.start.slice(0, 10);
+}
+
+async function appointmentActions(a, ctx) {
+  const open = a.status === 'booked';
+  const buttons = [[t('cancel'), null], [t('delete'), 'delete', 'danger'],
+    ...['booked', 'done', 'cancelled', 'no_show'].filter((x) => x !== a.status).map((x) => [t('st_' + x), 'st:' + x, 'light']),
+    [t('edit'), 'edit', 'light']];
+  if (open) buttons.push([t('send_confirmation'), 'confirm', 'light'], [t('send_reminder'), 'remind']);
+  const r = await modal(a.name, h('div', {},
+    kv(t('date'), day(a.start) + '  ' + hm(a.start) + '  (' + a.minutes + ' ' + t('minutes') + ')'),
+    a.phone ? kv(t('phone'), a.phone) : null, a.email ? kv(t('email'), a.email) : null,
+    a.service ? kv(t('service_name'), a.service) : null, a.staffName ? kv(t('done_by'), a.staffName) : null,
+    kv(t('status'), statusTag(a.status)), a.reminded ? kv(t('send_reminder'), t('reminded')) : null,
+    a.note ? kv(t('note'), a.note) : null), buttons);
+  if (!r) return;
+  if (r === 'remind') await sendWhatsApp(a, 'remind');
+  else if (r === 'confirm') await sendConfirmation(a);
+  else if (r === 'edit') { const d = await appointmentForm(a, null, ctx.staff, ctx.customers, ctx.products); if (d) return go('#/appointments/' + d); }
+  else if (r === 'delete') { if (!await confirmBox(t('confirm_delete')) || !await run(() => api('/api/appointment/delete', { id: a.id }))) return; }
+  else if (r.startsWith('st:')) { if (!await run(() => api('/api/appointment/status', { id: a.id, status: r.slice(3) }))) return; }
+  route();
+}
+
+views.appointments = async (arg) => {
+  const today = ymd(new Date());
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(arg || '') ? arg : today;
+  const shift = (n) => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+  const tomorrow = (() => { const x = new Date(); x.setDate(x.getDate() + 1); return ymd(x); })();
+  const [list, staff, customers, products, next] = await Promise.all([api('/api/appointments?from=' + d + '&to=' + d), api('/api/staff'),
+    api('/api/parties?kind=C'), api('/api/products'), d === today ? api('/api/appointments?from=' + tomorrow + '&to=' + tomorrow) : []]);
+  const ctx = { staff, customers, products };
+  const due = next.filter((a) => a.status === 'booked' && !a.reminded && a.phone).length;
+  const pick = h('input', { type: 'date', value: d, onchange: () => go('#/appointments/' + pick.value) });
+  return h('div', {},
+    h('h2', {}, t('appointments'), h('span', { class: 'grow' }),
+      h('button', { onclick: async () => { const nd = await appointmentForm(null, d, staff, customers, products); if (nd) go('#/appointments/' + nd); } }, '+ ' + t('new_appointment'))),
+    h('div', { class: 'bar', style: 'margin-bottom:12px' },
+      h('button', { class: 'light', onclick: () => go('#/appointments/' + shift(-1)) }, M.rtl ? '›' : '‹'), pick,
+      h('button', { class: 'light', onclick: () => go('#/appointments/' + shift(1)) }, M.rtl ? '‹' : '›'),
+      h('b', {}, new Date(d + 'T00:00').toLocaleDateString(M.lang, { weekday: 'long' })),
+      d !== today ? h('button', { class: 'chip', onclick: () => go('#/appointments/' + today) }, t('today')) : null),
+    due ? h('a', { class: 'card', style: 'display:block', href: '#/appointments/' + tomorrow }, '🔔 ' + t('remind_due').replace('{n}', due)) : null,
+    list.length ? table([
+      [t('time'), false, (a) => h('span', {}, h('b', {}, hm(a.start)), h('small', { class: 'muted' }, '  ' + a.minutes + ' ' + t('minutes')))],
+      [t('customer'), false, (a) => h('span', { style: a.status === 'cancelled' || a.status === 'no_show' ? 'text-decoration:line-through' : null }, a.name)],
+      [t('phone'), false, (a) => a.phone || '—'],
+      [t('service_name'), false, (a) => a.service || '—'],
+      [t('staff_member'), false, (a) => a.staffName || '—'],
+      [t('status'), false, (a) => statusTag(a.status)],
+      ['', true, (a) => a.status === 'booked' && a.phone ? h('button', { class: 'light', title: t('send_reminder'),
+        onclick: async (e) => { e.stopPropagation(); await sendWhatsApp(a, 'remind'); route(); } }, (a.reminded ? '✓ ' : '') + 'WhatsApp') : null],
+    ], list, (a) => appointmentActions(a, ctx)) : h('div', { class: 'empty' }, t('no_appointments')));
+};
+
+// ------------------------------------------------------------------ staff and commissions
+async function staffForm(st) {
+  st = st || {};
+  const name = h('input', { value: st.name || '' });
+  const phone = h('input', { type: 'tel', value: st.phone || '' });
+  const pct = h('input', { inputmode: 'decimal', value: st.commission ? num(st.commission) : '' });
+  const buttons = [[t('cancel'), null], [t('save'), 'save']];
+  if (st.id) buttons.unshift([t('delete'), 'delete', 'danger']);
+  const r = await modal(st.id ? st.name : t('add_staff'), h('div', { class: 'form' },
+    field(t('name'), name), field(t('phone'), phone), field(t('commission_pct'), pct)), buttons);
+  if (r === 'delete') return confirmBox(t('confirm_delete')).then((ok) => ok && run(() => api('/api/staff/delete', { id: st.id })));
+  if (r === 'save') return run(() => api('/api/staff/save', { id: st.id, name: name.value, phone: phone.value, commission: parse(pct.value) || 0 }));
+  return null;
+}
+views.staff = async () => {
+  const list = await api('/api/staff');
+  return h('div', {},
+    h('h2', {}, t('staff'), h('span', { class: 'grow' }),
+      h('a', { class: 'btn light', href: '#/commissions' }, t('commissions')),
+      h('button', { onclick: async () => { if (await staffForm(null)) route(); } }, '+ ' + t('add_staff'))),
+    list.length ? table([
+      [t('name'), false, (s) => s.name], [t('phone'), false, (s) => s.phone || '—'], [t('commission_pct'), true, (s) => num(s.commission) + '%'],
+    ], list, async (s) => { if (await staffForm(s)) route(); }) : h('div', { class: 'empty' }, t('no_staff_yet')));
+};
+
+const commissionState = {};
+views.commissions = async () => {
+  const list = await api('/api/commissions' + q(commissionState));
+  const sum = (k) => list.reduce((a, r) => a + r[k], 0);
+  return h('div', {},
+    h('h2', {}, h('a', { href: '#/staff' }, back()), t('commissions')),
+    periodBar(commissionState, () => go('#/commissions')),
+    h('p', { class: 'muted' }, t('commissions_hint')),
+    list.length ? h('div', {}, table([
+      [t('staff_member'), false, (r) => r.name], [t('services_count'), true, (r) => num(r.services)],
+      [t('net_sales'), true, (r) => money(r.net)], [t('commission'), true, (r) => h('b', {}, money(r.commission))],
+    ], list), h('div', { class: 'card' }, kv(t('net_sales'), money(sum('net'))), kv(t('commission'), money(sum('commission')), 'b')))
+      : h('div', { class: 'empty' }, t('no_commissions')));
+};
+
 // ------------------------------------------------------------------ reports
 const reportState = {};
 views.reports = async () => {
   const r = await api('/api/report' + q(reportState));
   const section = (title, rows) => h('div', { class: 'card' }, h('h3', {}, title), rows.map(([k, v]) => kv(k, v)));
   return h('div', {},
-    h('h2', {}, t('reports')),
+    h('h2', {}, t('reports'), h('span', { class: 'grow' }), M.bookings ? h('a', { class: 'btn light', href: '#/commissions' }, t('commissions')) : null),
     periodBar(reportState, () => go('#/reports')),
     h('div', { class: 'stats' },
       h('div', { class: 'stat' }, h('small', {}, t('sales')), h('b', {}, money(r.sales))),

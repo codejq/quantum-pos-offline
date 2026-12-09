@@ -88,7 +88,22 @@ class SaleItem {
   double price;
   double cost;
 
-  SaleItem({this.productId, required this.name, required this.qty, required this.price, required this.cost});
+  /// Who did the work (optional), the staff member's commission rate at the
+  /// time of the sale, and their name for display.
+  int? staffId;
+  double commissionPct;
+  String? staffName;
+
+  SaleItem({
+    this.productId,
+    required this.name,
+    required this.qty,
+    required this.price,
+    required this.cost,
+    this.staffId,
+    this.commissionPct = 0,
+    this.staffName,
+  });
 
   double get total => qty * price;
 
@@ -98,9 +113,20 @@ class SaleItem {
         qty: _d(m['qty']),
         price: _d(m['price']),
         cost: _d(m['cost']),
+        staffId: m['staff_id'] as int?,
+        commissionPct: _d(m['commission_pct']),
+        staffName: m['staff_name'] as String?,
       );
 
-  Map<String, Object?> toMap() => {'product_id': productId, 'name': name, 'qty': qty, 'price': price, 'cost': cost};
+  Map<String, Object?> toMap() => {
+        'product_id': productId,
+        'name': name,
+        'qty': qty,
+        'price': price,
+        'cost': cost,
+        'staff_id': staffId,
+        'commission_pct': commissionPct,
+      };
 }
 
 class Sale {
@@ -275,4 +301,103 @@ class Report {
   });
 
   double get net => gross - expenses;
+}
+
+/// A person who serves customers and may earn a commission on sales.
+class Staff {
+  int? id;
+  String name;
+  String? phone;
+  double commission;
+  bool active;
+
+  Staff({this.id, required this.name, this.phone, this.commission = 0, this.active = true});
+
+  factory Staff.fromMap(Map<String, Object?> m) => Staff(
+        id: m['id'] as int?,
+        name: m['name'] as String,
+        phone: m['phone'] as String?,
+        commission: _d(m['commission']),
+        active: (m['active'] as int? ?? 1) == 1,
+      );
+
+  Map<String, Object?> toMap() =>
+      {'name': name, 'phone': phone, 'commission': commission, 'active': active ? 1 : 0};
+}
+
+/// A booked time with a customer, optionally with a staff member.
+class Appointment {
+  int? id;
+  DateTime start;
+  int minutes;
+  int? partyId;
+  String name;
+  String? phone;
+  String? email;
+  String? service;
+  int? staffId;
+  String? staffName;
+
+  /// booked, done, cancelled or no_show.
+  String status;
+  String? note;
+  bool reminded;
+
+  Appointment({
+    this.id,
+    required this.start,
+    this.minutes = 30,
+    this.partyId,
+    required this.name,
+    this.phone,
+    this.email,
+    this.service,
+    this.staffId,
+    this.staffName,
+    this.status = 'booked',
+    this.note,
+    this.reminded = false,
+  });
+
+  DateTime get end => start.add(Duration(minutes: minutes));
+
+  static const statuses = ['booked', 'done', 'cancelled', 'no_show'];
+
+  factory Appointment.fromMap(Map<String, Object?> m) => Appointment(
+        id: m['id'] as int?,
+        start: DateTime.parse(m['start'] as String),
+        minutes: m['minutes'] as int? ?? 30,
+        partyId: m['party_id'] as int?,
+        name: m['name'] as String? ?? '',
+        phone: m['phone'] as String?,
+        email: m['email'] as String?,
+        service: m['service'] as String?,
+        staffId: m['staff_id'] as int?,
+        staffName: m['staff_name'] as String?,
+        status: m['status'] as String? ?? 'booked',
+        note: m['note'] as String?,
+        reminded: (m['reminded'] as int? ?? 0) == 1,
+      );
+
+  Map<String, Object?> toMap() => {
+        'start': start.toIso8601String(),
+        'minutes': minutes,
+        'party_id': partyId,
+        'name': name,
+        'phone': phone,
+        'email': email,
+        'service': service,
+        'staff_id': staffId,
+        'status': status,
+        'note': note,
+        'reminded': reminded ? 1 : 0,
+      };
+}
+
+/// One staff member's work in a period: sale lines, net sales and commission.
+class StaffCommission {
+  final int staffId;
+  final String name;
+  final double services, net, commission;
+  const StaffCommission(this.staffId, this.name, this.services, this.net, this.commission);
 }

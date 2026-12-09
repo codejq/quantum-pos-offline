@@ -50,6 +50,17 @@ class AppState extends ChangeNotifier {
   String get zatcaEnv => _s['zatca_env'] ?? '';
   bool get zatcaAutoSend => _s['zatca_auto'] == '1';
 
+  /// What the store does: retail, restaurant, salon, clinic, services or other.
+  String get activity => _s['activity'] ?? 'retail';
+
+  /// Appointments, staff and commissions. On by default for stores that sell
+  /// services; any store can switch them on or off in Settings.
+  bool get bookingsOn =>
+      (_s['bookings'] ?? (const {'salon', 'clinic', 'services'}.contains(activity) ? '1' : '0')) == '1';
+
+  /// Length of a new appointment, in minutes.
+  int get defaultDuration => (double.tryParse(_s['booking_minutes'] ?? '') ?? 30).round().clamp(5, 600).toInt();
+
   /// Largest discount a cashier may give, in percent of the cart (100 = no limit).
   double get maxDiscountPct => double.tryParse(_s['max_discount'] ?? '') ?? 100;
 

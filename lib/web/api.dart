@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import '../app_state.dart';
+import '../booking.dart';
 import '../db.dart';
 import '../models.dart';
 import '../receipt.dart';
+import '../send.dart' show smtpConfigured, smtpSend, waNumber;
 import '../screens/sell.dart' show Cart, CartLine;
 import '../strings.dart';
 import '../zatca/service.dart';
@@ -95,6 +97,37 @@ class Api {
       case ('POST', '/api/expense/delete'):
         await Db.deleteExpense(_int(b['id']));
         return {'ok': true};
+      // ---- staff, commissions and appointments
+      case ('GET', '/api/staff'):
+        return [for (final st in await Db.staff()) _staff(st)];
+      case ('POST', '/api/staff/save'):
+        return _saveStaff(b);
+      case ('POST', '/api/staff/delete'):
+        await Db.deleteStaff(_int(b['id']));
+        return {'ok': true};
+      case ('GET', '/api/commissions'):
+        return [
+          for (final c in await Db.commissions(_range(q).$1, _range(q).$2))
+            {'id': c.staffId, 'name': c.name, 'services': c.services, 'net': c.net, 'commission': c.commission},
+        ];
+      case ('GET', '/api/appointments'):
+        return [for (final a in await Db.appointments(_range(q).$1, _range(q).$2)) _appointment(a)];
+      case ('POST', '/api/appointment/save'):
+        return _saveAppointment(b);
+      case ('POST', '/api/appointment/status'):
+        final status = '${b['status']}';
+        if (!Appointment.statuses.contains(status)) throw ApiError(tr('invalid'));
+        await Db.setAppointment(_int(b['id']), {'status': status});
+        Db.appointmentsChanged.value++;
+        return {'ok': true};
+      case ('POST', '/api/appointment/delete'):
+        await Db.deleteAppointment(_int(b['id']));
+        Db.appointmentsChanged.value++;
+        return {'ok': true};
+      case ('POST', '/api/appointment/message'):
+        return _appointmentMessage(b);
+      case ('POST', '/api/appointment/email'):
+        return _appointmentEmail(b);
       // ---- reports and settings
       case ('GET', '/api/report'):
         return _report(_range(q).$1, _range(q).$2);
@@ -141,6 +174,9 @@ class Api {
         'maxDiscount': app.maxDiscountPct,
         'negStock': app.allowNegativeStock,
         'phase2': app.zatcaPhase2,
+        'bookings': app.bookingsOn,
+        'smtp': smtpConfigured,
+        'duration': app.defaultDuration,
         't': S.all(app.lang),
       };
 
@@ -239,12 +275,15 @@ class Api {
   /// costs come from the database unless the cashier changed a price.
   static Future<Cart> _cart(Map<String, dynamic> b) async {
     final products = {for (final p in await Db.products()) p.id!: p};
+    final staff = {for (final st in await Db.staff()) st.id!: st};
     final cart = Cart();
+    // Who did the work: per line, or one staff member for the whole sale.
+    final saleStaff = staff[_intOrNull(b['staff'])];
     for (final l in (b['lines'] as List? ?? const [])) {
       final p = products[_int((l as Map)['id'])];
       final qty = _num(l['qty']);
       if (p == null || qty <= 0) continue;
-      final line = CartLine(p, qty: qty);
+      final line = CartLine(p, qty: qty, staff: staff[_intOrNull(l['staff'])] ?? saleStaff);
       if (l['price'] != null) line.price = _num(l['price']).clamp(0, double.infinity).toDouble();
       cart.lines.add(line);
     }
@@ -291,10 +330,7 @@ class Api {
       paid: paid > total ? total : r2(paid),
       method: method,
       note: _text(b['note']),
-      items: [
-        for (final l in cart.lines)
-          SaleItem(productId: l.product.id, name: l.product.name, qty: l.qty, price: l.price, cost: l.product.cost),
-      ],
+      items: [for (final l in cart.lines) l.toItem()],
     );
     final id = await Db.saveSale(sale);
     Db.productsChanged.value++;
@@ -458,6 +494,93 @@ class Api {
         'amount': e.amount,
         'note': e.note ?? '',
       };
+
+  static Map<String, Object?> _staff(Staff st) =>
+      {'id': st.id, 'name': st.name, 'phone': st.phone, 'commission': st.commission};
+
+  static Future<Object> _saveStaff(Map<String, dynamic> b) async {
+    final name = _text(b['name']) ?? (throw ApiError(tr('name')));
+    final st = Staff(
+      id: _intOrNull(b['id']),
+      name: name,
+      phone: _text(b['phone']),
+      commission: _num(b['commission']).clamp(0, 100).toDouble(),
+    );
+    return {'id': await Db.saveStaff(st)};
+  }
+
+  static Map<String, Object?> _appointment(Appointment a) => {
+        'id': a.id,
+        'start': a.start.toIso8601String(),
+        'minutes': a.minutes,
+        'party': a.partyId,
+        'name': a.name,
+        'phone': a.phone,
+        'email': a.email,
+        'service': a.service,
+        'staff': a.staffId,
+        'staffName': a.staffName,
+        'status': a.status,
+        'note': a.note,
+        'reminded': a.reminded,
+      };
+
+  /// Saves a booking. A clash with the staff member's other bookings is
+  /// returned unsaved unless the page sends force: true.
+  static Future<Object> _saveAppointment(Map<String, dynamic> b) async {
+    final start = DateTime.tryParse('${b['start']}') ?? (throw ApiError(tr('time')));
+    final id = _intOrNull(b['id']);
+    final old = id == null ? null : await Db.appointment(id);
+    final a = Appointment(
+      id: id,
+      start: start,
+      minutes: _int(b['minutes'] ?? app.defaultDuration).clamp(5, 1440).toInt(),
+      partyId: _intOrNull(b['party']),
+      name: _text(b['name']) ?? (throw ApiError(tr('customer_name'))),
+      phone: _text(b['phone']),
+      email: _text(b['email']),
+      service: _text(b['service']),
+      staffId: _intOrNull(b['staff']),
+      note: _text(b['note']),
+      status: old?.status ?? 'booked',
+      reminded: old?.reminded ?? false,
+    );
+    final clash = await Db.clash(a);
+    if (clash != null && b['force'] != true) return {'clash': clash.staffName ?? ''};
+    final saved = await Db.saveAppointment(a);
+    Db.appointmentsChanged.value++;
+    return {'id': saved};
+  }
+
+  /// The confirmation or reminder text and its WhatsApp link; a reminder is
+  /// marked as sent.
+  static Future<Object> _appointmentMessage(Map<String, dynamic> b) async {
+    final a = await Db.appointment(_int(b['id'])) ?? (throw ApiError(tr('not_found'), 404));
+    final reminder = b['kind'] == 'remind';
+    final text = bookingMessage(a, reminder: reminder);
+    if (reminder && !a.reminded) {
+      await Db.setAppointment(a.id!, {'reminded': 1});
+      Db.appointmentsChanged.value++;
+    }
+    final phone = a.phone ?? '';
+    return {
+      'text': text,
+      'wa': phone.isEmpty ? null : 'https://wa.me/${waNumber(phone)}?text=${Uri.encodeComponent(text)}',
+    };
+  }
+
+  static Future<Object> _appointmentEmail(Map<String, dynamic> b) async {
+    final a = await Db.appointment(_int(b['id'])) ?? (throw ApiError(tr('not_found'), 404));
+    if (!smtpConfigured) throw ApiError(tr('smtp_not_set'));
+    final to = _text(b['to']) ?? a.email ?? (throw ApiError(tr('no_email')));
+    if (!to.contains('@')) throw ApiError(tr('no_email'));
+    try {
+      await smtpSend(to: to, subject: bookingSubject(a), body: bookingMessage(a));
+    } catch (e) {
+      throw ApiError('${tr('send_failed')}: $e');
+    }
+    return {'ok': true};
+  }
 
   static Future<Object> _saveExpense(Map<String, dynamic> b) async {
     final amount = _num(b['amount']);

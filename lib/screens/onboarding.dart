@@ -6,6 +6,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../widgets.dart';
 import 'home.dart';
+import 'settings.dart' show activities;
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -18,10 +19,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _name = TextEditingController();
   final _currency = TextEditingController(text: app.currency);
   bool _sample = true;
+  String _activity = 'retail';
 
   Future<void> _start() async {
     await app.set('store_name', _name.text.trim());
     await app.set('currency', _currency.text.trim().isEmpty ? app.currency : _currency.text.trim());
+    await app.set('activity', _activity);
     if (_sample) await _addSamples();
     await app.set('onboarded', '1');
     if (!mounted) return;
@@ -73,6 +76,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           TextField(controller: _name, decoration: InputDecoration(labelText: tr('store_name'))),
           const SizedBox(height: 12),
           TextField(controller: _currency, decoration: InputDecoration(labelText: tr('currency'))),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _activity,
+            decoration: InputDecoration(labelText: tr('activity'), prefixIcon: const Icon(Icons.category_rounded)),
+            items: [for (final a in activities) DropdownMenuItem(value: a, child: Text(tr('activity_$a')))],
+            onChanged: (v) => setState(() => _activity = v ?? _activity),
+          ),
           const SizedBox(height: 4),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

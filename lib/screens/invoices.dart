@@ -246,7 +246,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(it.name),
-                  subtitle: Text('${app.number(it.qty)} × ${app.money(it.price)}'),
+                  subtitle: Text('${app.number(it.qty)} × ${app.money(it.price)}'
+                      '${it.staffName == null ? '' : '  ·  ${tr('done_by')}: ${it.staffName}'}'),
                   trailing: Text(app.money(it.total)),
                 ),
               const Divider(),

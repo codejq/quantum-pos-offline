@@ -5,6 +5,7 @@ import '../db.dart';
 import '../models.dart';
 import '../receipt.dart';
 import '../widgets.dart';
+import 'staff.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -78,6 +79,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
       appBar: BlueBar(
         title: Text(tr('reports')),
         actions: [
+          if (app.bookingsOn)
+            IconButton(
+              tooltip: tr('commissions'),
+              icon: const Icon(Icons.payments_rounded),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommissionsScreen())),
+            ),
           if (r != null)
             IconButton(
               tooltip: 'PDF',

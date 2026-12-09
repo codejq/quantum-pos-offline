@@ -19,11 +19,18 @@ class Db {
   static Future<Database> get db async => _db ??= await _open();
 
   static Future<Database> _open() async {
-    return openDatabase(await path(), version: 3, onUpgrade: (d, from, to) async {
+    return openDatabase(await path(), version: 4, onUpgrade: (d, from, to) async {
       if (from < 2) await d.execute('ALTER TABLE parties ADD COLUMN email TEXT');
       if (from < 3) {
         await d.execute('ALTER TABLE sales ADD COLUMN service REAL NOT NULL DEFAULT 0');
         await d.execute(_zatcaTable);
+      }
+      if (from < 4) {
+        await d.execute('ALTER TABLE sale_items ADD COLUMN staff_id INTEGER');
+        await d.execute('ALTER TABLE sale_items ADD COLUMN commission_pct REAL NOT NULL DEFAULT 0');
+        for (final sql in _bookingTables) {
+          await d.execute(sql);
+        }
       }
     }, onCreate: (d, v) async {
       final b = d.batch();
@@ -46,7 +53,11 @@ class Db {
       b.execute(_zatcaTable);
       b.execute('''CREATE TABLE sale_items(
         id INTEGER PRIMARY KEY AUTOINCREMENT, sale_id INTEGER NOT NULL, product_id INTEGER,
-        name TEXT NOT NULL, qty REAL NOT NULL, price REAL NOT NULL, cost REAL NOT NULL)''');
+        name TEXT NOT NULL, qty REAL NOT NULL, price REAL NOT NULL, cost REAL NOT NULL,
+        staff_id INTEGER, commission_pct REAL NOT NULL DEFAULT 0)''');
+      for (final sql in _bookingTables) {
+        b.execute(sql);
+      }
       b.execute('''CREATE TABLE purchases(
         id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, party_id INTEGER,
         total REAL NOT NULL, paid REAL NOT NULL, note TEXT)''');
@@ -69,6 +80,18 @@ class Db {
         id INTEGER PRIMARY KEY AUTOINCREMENT, sale_id INTEGER NOT NULL, type TEXT NOT NULL,
         uuid TEXT NOT NULL, icv INTEGER NOT NULL, hash TEXT NOT NULL, qr TEXT NOT NULL,
         xml TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', message TEXT, created TEXT NOT NULL)''';
+
+  /// Staff, and appointments booked with customers.
+  static const _bookingTables = [
+    '''CREATE TABLE staff(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT,
+        commission REAL NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)''',
+    '''CREATE TABLE appointments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, minutes INTEGER NOT NULL DEFAULT 30,
+        party_id INTEGER, name TEXT NOT NULL, phone TEXT, email TEXT, service TEXT, staff_id INTEGER,
+        status TEXT NOT NULL DEFAULT 'booked', note TEXT, reminded INTEGER NOT NULL DEFAULT 0)''',
+    'CREATE INDEX idx_appointments_start ON appointments(start)',
+  ];
 
   static Future<void> close() async {
     await _db?.close();
@@ -263,7 +286,10 @@ class Db {
     final rows = await d.rawQuery(
         'SELECT s.*, p.name AS party_name FROM sales s LEFT JOIN parties p ON p.id=s.party_id WHERE s.id=?', [id]);
     if (rows.isEmpty) return null;
-    final items = await d.query('sale_items', where: 'sale_id=?', whereArgs: [id], orderBy: 'id');
+    final items = await d.rawQuery(
+        'SELECT i.*, st.name AS staff_name FROM sale_items i LEFT JOIN staff st ON st.id=i.staff_id '
+        'WHERE i.sale_id=? ORDER BY i.id',
+        [id]);
     return Sale.fromMap(rows.first, items.map(SaleItem.fromMap).toList());
   }
 
@@ -274,6 +300,92 @@ class Db {
         [from.toIso8601String(), to.toIso8601String()]);
     return rows.map((r) => Sale.fromMap(r, const [])).toList();
   }
+
+  // ---------- staff ----------
+  static Future<List<Staff>> staff({bool all = false}) async {
+    final rows = await (await db).query('staff', where: all ? null : 'active=1', orderBy: 'name');
+    return rows.map(Staff.fromMap).toList();
+  }
+
+  static Future<int> saveStaff(Staff st) async {
+    final d = await db;
+    if (st.id == null) return st.id = await d.insert('staff', st.toMap());
+    await d.update('staff', st.toMap(), where: 'id=?', whereArgs: [st.id]);
+    return st.id!;
+  }
+
+  /// Staff are hidden, not deleted, so past sales keep their names.
+  static Future<void> deleteStaff(int id) async {
+    await (await db).update('staff', {'active': 0}, where: 'id=?', whereArgs: [id]);
+  }
+
+  /// Each staff member's sale lines in [from]..[to]: the line after the
+  /// invoice discount and without tax, and the commission at the rate saved
+  /// with the sale.
+  static Future<List<StaffCommission>> commissions(DateTime from, DateTime to) async {
+    const net = 'i.qty*i.price'
+        ' * (CASE WHEN s.subtotal>0 THEN (s.subtotal-s.discount)/s.subtotal ELSE 1 END)'
+        ' * (CASE WHEN (s.subtotal-s.discount+s.service)>0'
+        ' THEN (s.total-s.tax)/(s.subtotal-s.discount+s.service) ELSE 1 END)';
+    final rows = await (await db).rawQuery(
+        'SELECT i.staff_id id, COALESCE(st.name, \'#\' || i.staff_id) name, SUM(i.qty) q, SUM($net) n, '
+        'SUM($net * i.commission_pct / 100) c '
+        'FROM sale_items i JOIN sales s ON s.id=i.sale_id LEFT JOIN staff st ON st.id=i.staff_id '
+        'WHERE s.voided=0 AND i.staff_id IS NOT NULL AND s.date>=? AND s.date<? '
+        'GROUP BY i.staff_id ORDER BY c DESC, n DESC',
+        [from.toIso8601String(), to.toIso8601String()]);
+    double n(Object? v) => (v as num?)?.toDouble() ?? 0;
+    return [
+      for (final r in rows) StaffCommission(r['id'] as int, r['name'] as String, n(r['q']), r2(n(r['n'])), r2(n(r['c']))),
+    ];
+  }
+
+  // ---------- appointments ----------
+  static const _apptSelect =
+      'SELECT a.*, st.name AS staff_name FROM appointments a LEFT JOIN staff st ON st.id=a.staff_id ';
+
+  static Future<List<Appointment>> appointments(DateTime from, DateTime to) async {
+    final rows = await (await db).rawQuery('${_apptSelect}WHERE a.start>=? AND a.start<? ORDER BY a.start',
+        [from.toIso8601String(), to.toIso8601String()]);
+    return rows.map(Appointment.fromMap).toList();
+  }
+
+  static Future<Appointment?> appointment(int id) async {
+    final rows = await (await db).rawQuery('${_apptSelect}WHERE a.id=?', [id]);
+    return rows.isEmpty ? null : Appointment.fromMap(rows.first);
+  }
+
+  static Future<int> saveAppointment(Appointment a) async {
+    final d = await db;
+    if (a.id == null) return a.id = await d.insert('appointments', a.toMap());
+    await d.update('appointments', a.toMap(), where: 'id=?', whereArgs: [a.id]);
+    return a.id!;
+  }
+
+  static Future<void> setAppointment(int id, Map<String, Object?> values) async {
+    await (await db).update('appointments', values, where: 'id=?', whereArgs: [id]);
+  }
+
+  static Future<void> deleteAppointment(int id) async {
+    await (await db).delete('appointments', where: 'id=?', whereArgs: [id]);
+  }
+
+  /// Another live booking of the same staff member overlapping [a].
+  static Future<Appointment?> clash(Appointment a) async {
+    if (a.staffId == null) return null;
+    // Bookings never last more than a day, so look one day back.
+    final rows = await (await db).rawQuery(
+        "${_apptSelect}WHERE a.staff_id=? AND a.status IN ('booked','done') AND a.id<>? AND a.start<? AND a.start>=?",
+        [a.staffId, a.id ?? -1, a.end.toIso8601String(), a.start.subtract(const Duration(days: 1)).toIso8601String()]);
+    for (final r in rows) {
+      final o = Appointment.fromMap(r);
+      if (o.end.isAfter(a.start)) return o;
+    }
+    return null;
+  }
+
+  /// Ticks when appointments change on the web page.
+  static final appointmentsChanged = ValueNotifier<int>(0);
 
   // ---------- ZATCA documents ----------
   static Future<int> addZatcaDoc(Map<String, Object?> row) async => (await db).insert('zatca_docs', row);

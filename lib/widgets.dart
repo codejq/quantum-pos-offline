@@ -111,8 +111,11 @@ void toast(BuildContext context, String msg) {
 }
 
 class Empty extends StatelessWidget {
-  const Empty({super.key, this.icon = Icons.inbox_rounded});
+  const Empty({super.key, this.icon = Icons.inbox_rounded, this.message});
   final IconData icon;
+
+  /// Shown instead of "Nothing here".
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +124,10 @@ class Empty extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 64, color: c),
         const SizedBox(height: 8),
-        Text(tr('nothing'), style: TextStyle(color: c)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Text(message ?? tr('nothing'), textAlign: TextAlign.center, style: TextStyle(color: c)),
+        ),
       ]),
     );
   }

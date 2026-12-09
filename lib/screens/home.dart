@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../db.dart';
 import '../models.dart';
 import '../widgets.dart';
+import 'appointments.dart';
 import 'expenses.dart';
 import 'invoices.dart';
 import 'parties.dart';
@@ -12,6 +13,7 @@ import 'purchases.dart';
 import 'reports.dart';
 import 'sell.dart';
 import 'settings.dart';
+import 'staff.dart';
 import 'web.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -52,6 +54,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // Each module gets its own colour so the grid is easy to scan.
     final tiles = <(IconData, Color, String, Widget)>[
       (Icons.point_of_sale_rounded, const Color(0xFF1565C0), 'sell', const SellScreen()),
+      if (app.bookingsOn) ...[
+        (Icons.event_available_rounded, const Color(0xFF7B1FA2), 'appointments', const AppointmentsScreen()),
+        (Icons.badge_rounded, const Color(0xFF455A64), 'staff', const StaffScreen()),
+      ],
       (Icons.inventory_2_rounded, const Color(0xFF00897B), 'products', const ProductsScreen()),
       (Icons.receipt_long_rounded, const Color(0xFF5E35B1), 'invoices', const InvoicesScreen()),
       (Icons.groups_rounded, const Color(0xFF0288D1), 'customers', const PartiesScreen(kind: 'C')),

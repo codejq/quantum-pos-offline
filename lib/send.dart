@@ -63,8 +63,11 @@ String waNumber(String phone) {
 }
 
 /// Opens the customer's WhatsApp chat with the invoice summary as text.
-Future<bool> whatsappText(String phone, Sale s) => launchUrl(
-      Uri.parse('https://wa.me/${waNumber(phone)}?text=${Uri.encodeComponent(invoiceSummary(s))}'),
+Future<bool> whatsappText(String phone, Sale s) => whatsapp(phone, invoiceSummary(s));
+
+/// Opens a WhatsApp chat with [phone], [text] ready to send.
+Future<bool> whatsapp(String phone, String text) => launchUrl(
+      Uri.parse('https://wa.me/${waNumber(phone)}?text=${Uri.encodeComponent(text)}'),
       mode: LaunchMode.externalApplication,
     );
 
@@ -149,7 +152,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
           enabled: smtpConfigured,
           onTap: () async {
             Navigator.pop(ctx);
-            final to = await _askEmail(context, email);
+            final to = await askEmail(context, email);
             if (to == null || !context.mounted) return;
             toast(context, tr('sending'));
             try {
@@ -170,7 +173,7 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
   );
 }
 
-Future<String?> _askEmail(BuildContext context, String initial) {
+Future<String?> askEmail(BuildContext context, String initial) {
   final c = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,

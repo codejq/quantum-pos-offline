@@ -10,13 +10,27 @@ import 'invoices.dart';
 import 'parties.dart';
 import 'products.dart';
 import 'scanner.dart';
+import 'staff.dart';
 
 class CartLine {
   final Product product;
   double qty;
   double price;
-  CartLine(this.product, {this.qty = 1}) : price = product.price;
+
+  /// Who does this item (optional): their commission is counted on it.
+  Staff? staff;
+  CartLine(this.product, {this.qty = 1, this.staff}) : price = product.price;
   double get total => qty * price;
+
+  SaleItem toItem() => SaleItem(
+        productId: product.id,
+        name: product.name,
+        qty: qty,
+        price: price,
+        cost: product.cost,
+        staffId: staff?.id,
+        commissionPct: staff?.commission ?? 0,
+      );
 }
 
 class Cart extends ChangeNotifier {
@@ -25,6 +39,18 @@ class Cart extends ChangeNotifier {
   bool discountPct = false;
   double servicePct = app.servicePct;
   Party? customer;
+
+  /// The staff member given to items as they are added.
+  Staff? staff;
+
+  /// Sets the staff member for every item, and for items added later.
+  void setStaff(Staff? st) {
+    staff = st;
+    for (final l in lines) {
+      l.staff = st;
+    }
+    notifyListeners();
+  }
 
   /// The discount as an amount, capped by the max-discount setting.
   double get discount {
@@ -41,11 +67,11 @@ class Cart extends ChangeNotifier {
     } else {
       Sounds.add();
     }
-    final i = lines.indexWhere((l) => l.product.id == p.id);
+    final i = lines.indexWhere((l) => l.product.id == p.id && l.staff?.id == staff?.id);
     if (i >= 0) {
       lines[i].qty += qty;
     } else {
-      lines.add(CartLine(p, qty: qty));
+      lines.add(CartLine(p, qty: qty, staff: staff));
     }
     notifyListeners();
   }
@@ -65,6 +91,7 @@ class Cart extends ChangeNotifier {
     discountPct = false;
     servicePct = app.servicePct;
     customer = null;
+    staff = null;
     notifyListeners();
   }
 
@@ -79,7 +106,11 @@ class Cart extends ChangeNotifier {
 }
 
 class SellScreen extends StatefulWidget {
-  const SellScreen({super.key});
+  const SellScreen({super.key, this.customer, this.staff});
+
+  /// Filled in when the sale starts from an appointment.
+  final Party? customer;
+  final Staff? staff;
 
   @override
   State<SellScreen> createState() => _SellScreenState();
@@ -95,6 +126,8 @@ class _SellScreenState extends State<SellScreen> {
   @override
   void initState() {
     super.initState();
+    cart.customer = widget.customer;
+    cart.staff = widget.staff;
     _load();
   }
 
@@ -294,6 +327,18 @@ class CartPanel extends StatelessWidget {
           return Center(child: Text(tr('cart_empty'), style: TextStyle(color: Theme.of(context).colorScheme.outline)));
         }
         return Column(children: [
+          if (app.bookingsOn)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.badge_rounded),
+              title: Text(tr('done_by_all')),
+              subtitle: Text(cart.staff?.name ?? tr('no_staff')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final st = await pickStaff(context);
+                if (st != null) cart.setStaff(st.id == null ? null : st);
+              },
+            ),
           Expanded(
             child: ListView.separated(
               itemCount: cart.lines.length,
@@ -352,8 +397,18 @@ class _LineTile extends StatelessWidget {
       title: Text(line.product.name),
       subtitle: InkWell(
         onTap: () => _editPrice(context),
-        child: Text('${app.money(line.price)}  ×  ${app.number(line.qty)}  =  ${app.money(line.total)}'),
+        child: Text('${app.money(line.price)}  ×  ${app.number(line.qty)}  =  ${app.money(line.total)}'
+            '${line.staff == null ? '' : '  ·  ${line.staff!.name}'}'),
       ),
+      // Tap the item to choose who does it.
+      onTap: !app.bookingsOn
+          ? null
+          : () async {
+              final st = await pickStaff(context);
+              if (st == null) return;
+              line.staff = st.id == null ? null : st;
+              cart.changed();
+            },
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(icon: const Icon(Icons.remove_circle_outline_rounded), onPressed: () => cart.setQty(line, line.qty - 1)),
         Text(app.number(line.qty), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -440,10 +495,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       paid: paid > total ? total : r2(paid),
       method: _method,
       note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-      items: [
-        for (final l in cart.lines)
-          SaleItem(productId: l.product.id, name: l.product.name, qty: l.qty, price: l.price, cost: l.product.cost),
-      ],
+      items: [for (final l in cart.lines) l.toItem()],
     );
     final id = await Db.saveSale(sale);
     // Saudi Phase 2: sign now so the receipt carries the signed QR code.

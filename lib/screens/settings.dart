@@ -24,6 +24,9 @@ const countries = <String, String>{
   'GB': '🇬🇧', 'ES': '🇪🇸', 'FR': '🇫🇷', 'IT': '🇮🇹', 'CN': '🇨🇳', '': '🌐',
 };
 
+/// Store activities; salons, clinics and services get appointments and staff.
+const activities = ['retail', 'restaurant', 'salon', 'clinic', 'services', 'other'];
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -160,6 +163,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () => _choose('country', tr('country'),
               {for (final c in countries.keys) c: '${countries[c]}  ${tr('country_$c')}'}, app.country),
         ),
+        ListTile(
+          leading: const Icon(Icons.category_rounded),
+          title: Text(tr('activity')),
+          subtitle: Text(tr('activity_${app.activity}')),
+          onTap: () => _choose('activity', tr('activity'), {for (final a in activities) a: tr('activity_$a')}, app.activity),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.event_available_rounded),
+          title: Text(tr('bookings')),
+          subtitle: Text(tr('bookings_hint')),
+          value: app.bookingsOn,
+          onChanged: (v) async {
+            await app.set('bookings', v ? '1' : '0');
+            setState(() {});
+          },
+        ),
+        if (app.bookingsOn) ...[
+          ListTile(
+            leading: const Icon(Icons.timelapse_rounded),
+            title: Text(tr('default_duration')),
+            subtitle: Text('${app.defaultDuration} ${tr('minutes')}'),
+            onTap: () => _text('booking_minutes', tr('default_duration'), '${app.defaultDuration}', number: true),
+          ),
+          for (final k in ['booking_msg', 'remind_msg'])
+            ListTile(
+              leading: Icon(k == 'booking_msg' ? Icons.mark_email_read_rounded : Icons.notifications_active_rounded),
+              title: Text(tr(k == 'booking_msg' ? 'confirmation_msg' : 'reminder_msg')),
+              subtitle: Text('${app.get(k).isEmpty ? tr(k) : app.get(k)}
+${tr('msg_fields')}'),
+              isThreeLine: true,
+              onTap: () => _text(k, tr(k == 'booking_msg' ? 'confirmation_msg' : 'reminder_msg'),
+                  app.get(k).isEmpty ? tr(k) : app.get(k), lines: 4),
+            ),
+        ],
         _head(tr('language')),
         ListTile(
           leading: const Icon(Icons.language_rounded),
