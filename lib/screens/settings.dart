@@ -12,6 +12,8 @@ import '../app_state.dart';
 import '../billing_link.dart';
 import '../db.dart';
 import '../strings.dart';
+import '../update_check.dart';
+import '../updater.dart';
 import '../widgets.dart';
 import 'home.dart';
 import 'smtp.dart';
@@ -84,7 +86,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final stamp = DateTime.now().toIso8601String().substring(0, 16).replaceAll(RegExp(r'[:T]'), '-');
     final out = File(p.join((await getTemporaryDirectory()).path, 'quantum-pos-$stamp.db'));
     await File(await Db.path()).copy(out.path);
-    await SharePlus.instance.share(ShareParams(files: [XFile(out.path)], subject: out.uri.pathSegments.last));
+    if (Platform.isAndroid || Platform.isIOS) {
+      await SharePlus.instance.share(ShareParams(files: [XFile(out.path)], subject: out.uri.pathSegments.last));
+      return;
+    }
+    // Desktop: let the user choose where to keep the backup.
+    final bytes = await out.readAsBytes();
+    final target = await FilePicker.saveFile(fileName: p.basename(out.path), bytes: bytes);
+    if (target == null) return;
+    if (!File(target).existsSync() || File(target).lengthSync() != bytes.length) await File(target).writeAsBytes(bytes);
+    if (mounted) toast(context, tr('backup_saved'));
   }
 
   Future<void> _restore() async {
@@ -372,6 +383,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: Text(tr('more_from_us')),
           onTap: openBilling,
         ),
+        if (Updater.supported)
+          ListTile(
+            leading: const Icon(Icons.system_update_rounded),
+            title: Text(tr('check_updates')),
+            onTap: () => checkForUpdates(context),
+          ),
         const SizedBox(height: 24),
       ]),
     );

@@ -14,7 +14,10 @@ class Db {
   static Database? _db;
   static const _name = 'quantum_pos.db';
 
-  static Future<String> path() async => p.join(await getDatabasesPath(), _name);
+  /// Set at start-up on Windows (lib/windows_data.dart) and in tests; null uses sqflite's folder.
+  static String? overridePath;
+
+  static Future<String> path() async => overridePath ?? p.join(await getDatabasesPath(), _name);
 
   static Future<Database> get db async => _db ??= await _open();
 

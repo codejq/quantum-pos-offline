@@ -179,7 +179,9 @@ class _SellScreenState extends State<SellScreen> {
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search_rounded),
             hintText: tr('search_or_scan'),
-            suffixIcon: IconButton(icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
+            suffixIcon: hasCameraScan
+                ? IconButton(icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan)
+                : null,
           ),
           onChanged: (_) => _load(),
           // Hardware (USB/Bluetooth) scanners type the code and press Enter.

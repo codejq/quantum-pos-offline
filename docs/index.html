@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quantum POS: free offline point of sale for Android</title>
-<meta name="description" content="Quantum POS is a free offline point of sale for Android: selling, barcode scanning, invoices, stock, customers, suppliers, purchases, expenses and reports, with ZATCA e-invoicing and a full browser version over Wi-Fi.">
+<title>Quantum POS: free offline point of sale for Windows and Android</title>
+<meta name="description" content="Quantum POS is a free offline point of sale for Windows and Android: selling, barcode scanning, invoices, stock, customers, suppliers, purchases, expenses and reports, with ZATCA e-invoicing and a full browser version over Wi-Fi.">
 <meta property="og:title" content="Quantum POS: free offline point of sale">
-<meta property="og:description" content="Sell, track stock and report from your Android phone, offline. Use the whole app from a computer's browser on the same Wi-Fi.">
+<meta property="og:description" content="Sell, track stock and report on your Windows computer or Android phone, offline. Use the whole app from a computer's browser on the same Wi-Fi.">
 <meta property="og:image" content="https://codejq.github.io/quantum-pos-offline/screenshots/web/small/02-sell.jpg">
 <style>
   :root { --blue: #1565c0; --blue2: #42a5f5; --ink: #14202e; --muted: #5d6b80; --bg: #f4f7fb; --line: #e1e7f0; }
@@ -62,13 +62,14 @@
     <div class="top">
       <img src="icon.png" alt="">
       <b>Quantum POS</b>
-      <a href="#features">Features</a><a href="#web">Web access</a><a href="#screens">Screens</a><a href="#ar">العربية</a>
+      <a href="#features">Features</a><a href="#windows">Windows</a><a href="#web">Web access</a><a href="#screens">Screens</a><a href="#ar">العربية</a>
     </div>
     <div class="hero-grid">
       <div>
         <h1>A free point of sale that works offline</h1>
-        <p class="lead">Sell, scan barcodes, print receipts and keep your stock, customers and accounts on your Android phone, with no internet and no subscription. Then open the whole app from your computer's browser over the same Wi-Fi.</p>
+        <p class="lead">Sell, scan barcodes, print receipts and keep your stock, customers and accounts on your Windows computer or Android phone, with no internet and no subscription. Open the whole app from another computer's browser over the same Wi-Fi.</p>
         <div class="btns">
+          <a class="btn" href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe">Download for Windows</a>
           <a class="btn" href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos">Get it on Google Play</a>
           <a class="btn ghost" href="https://github.com/codejq/quantum-pos-offline">Source code</a>
         </div>
@@ -81,7 +82,7 @@
 <section id="features">
   <div class="wrap">
     <h2>Everything a small shop needs</h2>
-    <p class="sub">All data stays in one file on your phone. Nothing is sent anywhere unless you choose to: email, WhatsApp, ZATCA or a backup.</p>
+    <p class="sub">All data stays in one file on your computer or phone. Nothing is sent anywhere unless you choose to: email, WhatsApp, ZATCA, a backup, or an update check on Windows.</p>
     <div class="features">
       <div class="feature"><i style="background:#1565C0"></i><h3>Fast selling</h3><p>Tap products or scan barcodes with the camera or a USB/Bluetooth scanner. Discounts, service charge, cash, card, transfer or credit, and change.</p></div>
       <div class="feature"><i style="background:#5E35B1"></i><h3>Receipts and invoices</h3><p>PDF receipts for 58 mm or 80 mm, and a full A4 invoice with your logo and the customer's details. Print, or send by WhatsApp or email. Void with stock returned.</p></div>
@@ -97,10 +98,23 @@
   </div>
 </section>
 
+<section id="windows">
+  <div class="wrap">
+    <h2>On Windows</h2>
+    <p class="sub">The same app on a Windows 10 or 11 PC (64-bit), at the counter with a USB barcode scanner and a receipt printer. No admin rights are needed to install it.</p>
+    <ol class="steps">
+      <li>Download <a href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe"><b>quantum-pos-setup.exe</b></a> and run it. If Windows SmartScreen warns about an unknown app, choose <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Open <b>Quantum POS</b> from the Start menu. A USB scanner types the barcode into the search box, and the item is added.</li>
+      <li>New versions are offered in the app (Settings, then <b>Check for updates</b>). Updates and reinstalls only replace the program; your sales and products stay in <code>%APPDATA%\QuantumPOS</code>.</li>
+    </ol>
+    <p class="sub" style="margin-top:20px">Prefer no installer? Download the <a href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-windows.zip">zip</a>, unzip it and run <code>quantum_pos.exe</code>.</p>
+  </div>
+</section>
+
 <section id="web" class="alt">
   <div class="wrap">
     <h2>The whole app in your browser</h2>
-    <p class="sub">Turn on <b>Web access</b> on the phone and open the address it shows on any computer on the same Wi-Fi. Sell at a bigger screen, manage products with Excel, and check your reports, while the data stays on the phone.</p>
+    <p class="sub">Turn on <b>Web access</b> on the phone or the Windows PC and open the address it shows on any computer on the same Wi-Fi. Sell at a bigger screen, manage products with Excel, and check your reports, while the data stays on the device that runs the app.</p>
     <ol class="steps">
       <li>On the phone, open <b>Web access</b> from the home screen and turn it on.</li>
       <li>On the computer, type the address shown, for example <code>http://192.168.1.5:8080</code>.</li>
@@ -122,12 +136,17 @@
 <section id="ar" class="alt ar" dir="rtl">
   <div class="wrap">
     <h2>كوانتم نقاط البيع</h2>
-    <p class="sub">نقطة بيع مجانية تعمل بدون إنترنت على أندرويد: البيع ومسح الباركود والفواتير والمخزون والعملاء والموردون والمشتريات والمصروفات والتقارير، مع الفوترة الإلكترونية لهيئة الزكاة والضريبة والجمارك (المرحلة الأولى والثانية).</p>
+    <p class="sub">نقطة بيع مجانية تعمل بدون إنترنت على ويندوز وأندرويد: البيع ومسح الباركود والفواتير والمخزون والعملاء والموردون والمشتريات والمصروفات والتقارير، مع الفوترة الإلكترونية لهيئة الزكاة والضريبة والجمارك (المرحلة الأولى والثانية).</p>
     <ol class="steps">
       <li>شغّل <b>الوصول عبر المتصفح</b> من الشاشة الرئيسية في الهاتف.</li>
       <li>افتح العنوان الظاهر على الهاتف من متصفح الكمبيوتر على نفس شبكة الواي فاي.</li>
       <li>أدخل الرمز السري المكوّن من 6 أرقام، واستخدم التطبيق كاملاً من الكمبيوتر.</li>
     </ol>
+    <div class="btns" style="margin-top:24px">
+      <a class="btn" style="background:var(--blue);color:#fff" href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe">تنزيل نسخة ويندوز</a>
+      <a class="btn" style="border:1px solid var(--line)" href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos">التطبيق على Google Play</a>
+    </div>
+    <p class="sub" style="margin-top:16px">التحديثات وإعادة التثبيت على ويندوز تستبدل البرنامج فقط، وتبقى بياناتك في <code dir="ltr">%APPDATA%\QuantumPOS</code>.</p>
   </div>
 </section>
 

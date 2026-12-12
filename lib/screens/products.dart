@@ -79,7 +79,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
               _load();
             },
           ),
-          IconButton(tooltip: tr('scan'), icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
+          if (hasCameraScan)
+            IconButton(tooltip: tr('scan'), icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
         ],
       ),
       floatingActionButton: FloatingActionButton(onPressed: () => _edit(), child: const Icon(Icons.add_rounded)),
@@ -225,7 +226,9 @@ class _ProductFormState extends State<ProductForm> {
             controller: _barcode,
             decoration: InputDecoration(
               labelText: tr('barcode'),
-              suffixIcon: IconButton(
+              suffixIcon: !hasCameraScan
+                  ? null
+                  : IconButton(
                 icon: const Icon(Icons.qr_code_scanner_rounded),
                 onPressed: () async {
                   final c = await scanBarcode(context);

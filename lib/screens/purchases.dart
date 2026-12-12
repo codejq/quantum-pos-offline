@@ -273,9 +273,16 @@ class _ProductPickerState extends State<ProductPicker> {
               controller: _q,
               decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('search_or_scan')),
               onChanged: (_) => _load(),
+              // Hardware (USB/Bluetooth) scanners type the code and press Enter.
+              onSubmitted: (v) async {
+                if (v.trim().isEmpty) return;
+                final p = await Db.productByBarcode(v.trim());
+                if (p != null && context.mounted) Navigator.pop(context, p);
+              },
             ),
           ),
-          IconButton(
+          if (hasCameraScan)
+            IconButton(
             icon: const Icon(Icons.qr_code_scanner_rounded),
             onPressed: () async {
               final c = await scanBarcode(context);

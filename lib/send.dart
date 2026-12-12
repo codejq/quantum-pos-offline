@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mailer/mailer.dart' as m;
@@ -21,6 +22,8 @@ const _smtpPasswordKey = 'smtp_password';
 Future<String?> smtpPassword() => _secure.read(key: _smtpPasswordKey);
 Future<void> setSmtpPassword(String v) => _secure.write(key: _smtpPasswordKey, value: v);
 
+bool get _desktop => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
 /// The PDF format last chosen for sending: 'a4' or 'receipt'.
 bool get sendA4 => app.get('send_format', 'receipt') == 'a4';
 
@@ -40,8 +43,17 @@ String invoiceSummary(Sale s) {
 }
 
 /// Android share sheet with the PDF: WhatsApp, Gmail, Telegram, Drive, ...
+/// On a computer the PDF is saved where the user chooses, then opened.
 Future<void> shareInvoice(Sale s, {bool? a4}) async {
   final f = await _invoiceFile(s, a4 ?? sendA4);
+  if (_desktop) {
+    final bytes = await f.readAsBytes();
+    final target = await FilePicker.saveFile(fileName: p.basename(f.path), bytes: bytes);
+    if (target == null) return;
+    if (!File(target).existsSync() || File(target).lengthSync() != bytes.length) await File(target).writeAsBytes(bytes);
+    await launchUrl(Uri.file(target));
+    return;
+  }
   await SharePlus.instance.share(ShareParams(
     files: [XFile(f.path, mimeType: 'application/pdf')],
     text: invoiceSummary(s),
@@ -127,9 +139,9 @@ Future<void> showSendSheet(BuildContext context, Sale s) async {
           ]),
         ),
         ListTile(
-          leading: const Icon(Icons.share_rounded),
-          title: Text(tr('send_pdf')),
-          subtitle: Text(tr('send_pdf_hint')),
+          leading: Icon(_desktop ? Icons.save_alt_rounded : Icons.share_rounded),
+          title: Text(tr(_desktop ? 'save_pdf' : 'send_pdf')),
+          subtitle: _desktop ? null : Text(tr('send_pdf_hint')),
           onTap: () {
             Navigator.pop(ctx);
             shareInvoice(s);

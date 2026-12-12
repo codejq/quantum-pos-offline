@@ -401,5 +401,18 @@ class S {
     'more_from_us': ['Quantum Billing, from the same team', 'كوانتم بيلنج، من نفس الفريق', '', '', '', ''],
     'more_reports': ['Need accounting and more reports? See Quantum Billing, from the same team.', 'تحتاج محاسبة وتقارير أكثر؟ اطّلع على كوانتم بيلنج، من نفس الفريق.', '', '', '', ''],
     'import_row_failed': ['Row {n}: not saved:', 'الصف {n}: لم يُحفظ:', 'Fila {n}: no guardada:', 'Ligne {n} : non enregistrée :', 'Riga {n}: non salvata:', '第 {n} 行：未保存：'],
+    'check_updates': ['Check for updates', 'التحقق من التحديثات', 'Buscar actualizaciones', 'Rechercher des mises à jour', 'Cerca aggiornamenti', '检查更新'],
+    'update_available': ['Version {v} is available', 'الإصدار {v} متاح', 'La versión {v} está disponible', 'La version {v} est disponible', 'È disponibile la versione {v}', '有新版本 {v}'],
+    'update_hint': ['The app downloads it, closes, updates and opens again. Your data is kept.', 'يُنزّل التطبيق التحديث ثم يُغلق ويُحدَّث ويُفتح مجدداً. تبقى بياناتك كما هي.', 'La app la descarga, se cierra, se actualiza y se vuelve a abrir. Tus datos se conservan.', 'L’app la télécharge, se ferme, se met à jour et se rouvre. Vos données sont conservées.', 'L’app la scarica, si chiude, si aggiorna e si riapre. I tuoi dati restano.', '应用会下载更新、关闭、完成更新后重新打开。您的数据会保留。'],
+    'update_now': ['Update now', 'التحديث الآن', 'Actualizar ahora', 'Mettre à jour', 'Aggiorna ora', '立即更新'],
+    'update_later': ['Later', 'لاحقاً', 'Más tarde', 'Plus tard', 'Più tardi', '稍后'],
+    'update_skip': ['Skip this version', 'تخطي هذا الإصدار', 'Omitir esta versión', 'Ignorer cette version', 'Salta questa versione', '跳过此版本'],
+    'up_to_date': ['You have the latest version', 'لديك أحدث إصدار', 'Tienes la última versión', 'Vous avez la dernière version', 'Hai l’ultima versione', '已是最新版本'],
+    'update_offline': ["Couldn't reach GitHub. Check the internet connection.", 'تعذر الوصول إلى GitHub. تحقق من الاتصال بالإنترنت.', 'No se pudo conectar con GitHub. Comprueba la conexión a internet.', 'Impossible de joindre GitHub. Vérifiez la connexion internet.', 'Impossibile raggiungere GitHub. Controlla la connessione internet.', '无法连接 GitHub，请检查网络连接。'],
+    'updating': ['Downloading the update...', 'جارٍ تنزيل التحديث...', 'Descargando la actualización...', 'Téléchargement de la mise à jour...', 'Download dell’aggiornamento...', '正在下载更新...'],
+    'update_failed': ['The update could not be installed', 'تعذر تثبيت التحديث', 'No se pudo instalar la actualización', 'La mise à jour n’a pas pu être installée', 'Impossibile installare l’aggiornamento', '无法安装更新'],
+    'update_no_write': ["The app's folder can't be changed, so download the new version from the releases page.", 'لا يمكن تعديل مجلد التطبيق، لذا نزّل الإصدار الجديد من صفحة الإصدارات.', 'No se puede modificar la carpeta de la app; descarga la nueva versión desde la página de versiones.', 'Le dossier de l’app ne peut pas être modifié : téléchargez la nouvelle version depuis la page des versions.', 'La cartella dell’app non può essere modificata: scarica la nuova versione dalla pagina delle release.', '无法修改应用文件夹，请从发布页面下载新版本。'],
+    'backup_saved': ['Backup saved', 'تم حفظ النسخة الاحتياطية', 'Copia guardada', 'Sauvegarde enregistrée', 'Backup salvato', '备份已保存'],
+    'save_pdf': ['Save PDF', 'حفظ ملف PDF', 'Guardar PDF', 'Enregistrer le PDF', 'Salva PDF', '保存 PDF'],
   };
 }

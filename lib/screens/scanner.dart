@@ -1,8 +1,16 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../app_state.dart';
 import '../widgets.dart';
+
+/// Whether the camera scanner works here. Windows has no camera support in
+/// mobile_scanner, so its scan buttons are hidden; a USB scanner types into
+/// the search or barcode field instead.
+bool get hasCameraScan => kIsWeb || Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
 /// Opens the camera and returns the first barcode read, or null.
 Future<String?> scanBarcode(BuildContext context) =>

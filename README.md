@@ -1,6 +1,8 @@
 # Quantum POS: free offline point of sale
 
-A free Android point of sale (POS) app for small shops. It runs fully offline: every sale, product and customer stays in a database on the phone or tablet.
+A free point of sale (POS) app for small shops, for Android and Windows. It runs fully offline: every sale, product and customer stays in a database on the phone, tablet or PC.
+
+**Download:** [Google Play](https://play.google.com/store/apps/details?id=com.quantumbilling.pos) · [Windows installer](https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe) · [Windows zip, no install](https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-windows.zip) · [Website](https://codejq.github.io/quantum-pos-offline/)
 
 **Languages:** English, العربية (right-to-left), Español, Français, Italiano and 中文.
 
@@ -51,6 +53,15 @@ A free Android point of sale (POS) app for small shops. It runs fully offline: e
 - Egypt ETA e-receipt and e-invoice submission. This needs internet access and ETA credentials.
 - Chinese glyphs in PDF receipts. This needs a bundled CJK font.
 
+## Windows
+
+- **Install:** `quantum-pos-setup.exe` installs for the current user, with no admin prompt, and adds a Start menu entry (and a desktop icon if ticked).
+- **Data:** the database is in `%APPDATA%\QuantumPOS`, never in the program folder. Installing a newer version over an older one replaces only the program files. Uninstalling asks before it deletes the data, and No is the default. A silent uninstall never deletes it.
+- **Updates:** a few seconds after it starts, the app checks the latest GitHub release and offers the new version. It downloads the setup, closes, updates and opens again. Settings also has **Check for updates**.
+- **Barcodes:** a USB scanner types into the search box and presses Enter. The camera scanner is Android only.
+- **Invoices:** **Save PDF** saves the receipt or A4 invoice where you choose and opens it.
+- `QUANTUM_POS_DB` set to a file path makes the app use that database file instead.
+
 ## License
 
 [PolyForm Shield 1.0.0](LICENSE), Copyright (c) 2026 Quantum Billing, LLC.
@@ -63,13 +74,20 @@ The source is published for transparency, so it is *source-available*. It is not
 
 ## Building
 
-No local Flutter install is needed. The GitHub Actions workflow [`.github/workflows/android.yml`](.github/workflows/android.yml) handles it:
+No local Flutter install is needed. The GitHub Actions workflows handle it:
 
-1. It runs `flutter create` to generate the standard platform files.
-2. It builds the APK and AAB and uploads them as artifacts.
-3. When you run it by hand with **emulator** ticked, it also starts the app on an Android emulator and saves screenshots.
+- [`.github/workflows/android.yml`](.github/workflows/android.yml) runs `flutter create` to generate the standard platform files, builds the APK and AAB and uploads them as artifacts. When you run it by hand with **emulator** ticked, it also starts the app on an Android emulator and saves screenshots. A `v*` tag publishes to Google Play production when the Play key is set.
+- [`.github/workflows/windows.yml`](.github/workflows/windows.yml) builds the Windows app, the zip and the Inno Setup installer ([`installer/quantum-pos.iss`](installer/quantum-pos.iss)). It then installs an older version, lets the app make its database, upgrades and uninstalls, and fails if the data changed.
 
-To build locally instead:
+### Releasing
+
+1. Set `version:` in `pubspec.yaml` (for example `1.7.0`) and push to `main`.
+2. On GitHub, open **Releases**, then **Draft a new release**, create the tag `v1.7.0` (it must match `pubspec.yaml`) and publish.
+3. The Windows workflow attaches `quantum-pos-setup.exe` and `quantum-pos-windows.zip` to the release. The website's download buttons and the app's update check use `releases/latest`, so they pick it up. The tag also makes the Android workflow publish to Google Play.
+
+The website is in `docs/` and is served by GitHub Pages from the `main` branch, `/docs` folder.
+
+To build locally instead (use `--platforms windows` for Windows):
 
 ```sh
 flutter create --org com.quantumbilling --project-name quantum_pos --platforms android .
