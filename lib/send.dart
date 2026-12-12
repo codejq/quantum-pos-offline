@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mailer/mailer.dart' as m;
@@ -14,6 +13,7 @@ import 'app_state.dart';
 import 'db.dart';
 import 'models.dart';
 import 'receipt.dart';
+import 'save_file.dart';
 import 'widgets.dart';
 
 const _secure = FlutterSecureStorage();
@@ -47,11 +47,8 @@ String invoiceSummary(Sale s) {
 Future<void> shareInvoice(Sale s, {bool? a4}) async {
   final f = await _invoiceFile(s, a4 ?? sendA4);
   if (_desktop) {
-    final bytes = await f.readAsBytes();
-    final target = await FilePicker.saveFile(fileName: p.basename(f.path), bytes: bytes);
-    if (target == null) return;
-    if (!File(target).existsSync() || File(target).lengthSync() != bytes.length) await File(target).writeAsBytes(bytes);
-    await launchUrl(Uri.file(target));
+    final target = await saveBytesAs(p.basename(f.path), await f.readAsBytes());
+    if (target != null) await launchUrl(Uri.file(target));
     return;
   }
   await SharePlus.instance.share(ShareParams(

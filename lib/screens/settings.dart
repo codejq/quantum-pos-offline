@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
 import '../billing_link.dart';
 import '../db.dart';
+import '../save_file.dart';
 import '../strings.dart';
 import '../update_check.dart';
 import '../updater.dart';
@@ -91,11 +92,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     // Desktop: let the user choose where to keep the backup.
-    final bytes = await out.readAsBytes();
-    final target = await FilePicker.saveFile(fileName: p.basename(out.path), bytes: bytes);
-    if (target == null) return;
-    if (!File(target).existsSync() || File(target).lengthSync() != bytes.length) await File(target).writeAsBytes(bytes);
-    if (mounted) toast(context, tr('backup_saved'));
+    final target = await saveBytesAs(p.basename(out.path), await out.readAsBytes());
+    if (target != null && mounted) toast(context, tr('backup_saved'));
   }
 
   Future<void> _restore() async {
