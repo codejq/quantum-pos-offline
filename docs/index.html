@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,174 +8,429 @@
 <meta property="og:title" content="Quantum POS: free offline point of sale">
 <meta property="og:description" content="Sell, track stock and report on your Windows computer or Android phone, offline. Use the whole app from a computer's browser on the same Wi-Fi.">
 <meta property="og:image" content="https://codejq.github.io/quantum-pos-offline/screenshots/web/small/02-sell.jpg">
+<meta name="theme-color" content="#1565c0">
+<link rel="icon" href="icon.png">
 <style>
-  :root { --blue: #1565c0; --blue2: #42a5f5; --ink: #14202e; --muted: #5d6b80; --bg: #f4f7fb; --line: #e1e7f0; }
+  :root { --blue: #1565c0; --blue2: #42a5f5; --deep: #0d47a1; --ink: #14202e; --muted: #5d6b80; --bg: #f4f7fb; --line: #e1e7f0; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: var(--ink); background: #fff; line-height: 1.6; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: var(--ink); background: #fff; line-height: 1.65; }
+  [dir=rtl] body { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", system-ui, sans-serif; }
   a { color: var(--blue); }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-  header.hero { background: linear-gradient(135deg, #0d47a1, var(--blue) 45%, var(--blue2)); color: #fff; padding: 28px 0 70px; }
-  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
-  .top img { width: 44px; height: 44px; border-radius: 12px; }
-  .top b { font-size: 20px; flex: 1; }
-  .top a { color: #fff; text-decoration: none; opacity: .9; margin-inline-start: 18px; }
-  .hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
-  h1 { font-size: 46px; line-height: 1.15; margin: 0 0 16px; }
-  .lead { font-size: 19px; opacity: .92; margin: 0 0 26px; }
+
+  nav.bar { position: sticky; top: 0; z-index: 20; background: rgba(13,71,161,.93); backdrop-filter: blur(8px); color: #fff; }
+  nav.bar .wrap { display: flex; align-items: center; gap: 12px; height: 62px; }
+  nav.bar img { width: 36px; height: 36px; border-radius: 10px; }
+  nav.bar b { font-size: 18px; flex: 1; white-space: nowrap; }
+  nav.bar a { color: #fff; text-decoration: none; opacity: .88; font-size: 15px; }
+  nav.bar a:hover { opacity: 1; }
+  .links { display: flex; gap: 20px; }
+  .lang { font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  .lang:hover { background: rgba(255,255,255,.26); }
+
+  header.hero { background: linear-gradient(135deg, var(--deep), var(--blue) 45%, var(--blue2)); color: #fff; padding: 56px 0 78px; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 44px; align-items: center; }
+  .pill { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 14px; font-size: 14px; margin-bottom: 16px; }
+  h1 { font-size: 46px; line-height: 1.18; margin: 0 0 16px; }
+  .lead { font-size: 19px; opacity: .93; margin: 0 0 26px; }
   .btns { display: flex; gap: 12px; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; background: #fff; color: var(--blue); font-weight: 600; text-decoration: none; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 12px; background: #fff; color: var(--blue); font-weight: 600; text-decoration: none; transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px); }
   .btn.ghost { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
-  .hero-shot { border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.35); width: 100%; display: block; }
-  section { padding: 64px 0; }
+  .hero-shot { aspect-ratio: 16 / 9; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.35); width: 100%; display: block; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 28px; font-size: 15px; opacity: .92; padding: 0; list-style: none; }
+  .facts li::before { content: "✓"; margin-inline-end: 7px; font-weight: 700; }
+
+  section { padding: 68px 0; scroll-margin-top: 60px; }
   section.alt { background: var(--bg); }
-  h2 { font-size: 32px; margin: 0 0 10px; }
-  .sub { color: var(--muted); font-size: 17px; margin: 0 0 32px; max-width: 760px; }
+  h2 { font-size: 32px; margin: 0 0 10px; line-height: 1.3; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0 0 32px; max-width: 780px; }
   .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
-  .feature { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .feature { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; transition: box-shadow .2s, transform .2s; }
+  .feature:hover { box-shadow: 0 10px 28px rgba(20,32,46,.08); transform: translateY(-2px); }
   .feature i { display: block; width: 40px; height: 40px; border-radius: 11px; margin-bottom: 12px; }
   .feature h3 { margin: 0 0 6px; font-size: 17px; }
   .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-  .gallery figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .gallery img { width: 100%; display: block; }
+  .gallery figure, .phones figure { margin: 0; }
+  .gallery figure { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .gallery img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; }
   .gallery figcaption { padding: 10px 14px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
   .phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
-  .phones figure { margin: 0; text-align: center; }
-  .phones img { width: 100%; border-radius: 22px; border: 6px solid #1b2430; display: block; }
+  .phones figure { text-align: center; }
+  .phones img { width: 100%; aspect-ratio: 9 / 20; object-fit: cover; border-radius: 22px; border: 6px solid #1b2430; display: block; }
   .phones figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  a.zoom { display: block; cursor: zoom-in; position: relative; }
+  a.zoom::after { content: "⤢"; position: absolute; top: 10px; inset-inline-end: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(15,27,43,.6); color: #fff;
+                  display: flex; align-items: center; justify-content: center; font-size: 17px; opacity: 0; transition: opacity .2s; }
+  a.zoom:hover::after, a.zoom:focus-visible::after { opacity: 1; }
+
   .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 0; list-style: none; }
-  .steps li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 18px 60px; position: relative; }
-  .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%;
+  .steps li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; padding-inline-start: 60px; position: relative; }
+  .steps li::before { counter-increment: s; content: counter(s); position: absolute; inset-inline-start: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%;
                       background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-  [dir=rtl] .steps li { padding: 18px 60px 18px 18px; }
-  [dir=rtl] .steps li::before { left: auto; right: 18px; }
-  .ar { direction: rtl; text-align: right; }
+  code { direction: ltr; unicode-bidi: isolate; background: #eef3f8; padding: 1px 6px; border-radius: 6px; }
+
+  .dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .dl a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; text-decoration: none; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+  .dl a:hover { border-color: var(--blue); box-shadow: 0 10px 28px rgba(21,101,192,.12); }
+  .dl b { display: block; font-size: 17px; color: var(--blue); margin-bottom: 4px; }
+  .dl span { color: var(--muted); font-size: 15px; }
+  .note { color: var(--muted); font-size: 15px; margin-top: 20px; }
+
+  details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+  details p { margin: 0 0 14px; color: var(--muted); }
+
+  .qb { background: linear-gradient(135deg, #0f2a44, var(--deep) 55%, var(--blue)); color: #fff; }
+  .qb .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px; align-items: center; }
+  .qb .sub { color: #d5e3f5; }
+  .qb ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .qb li { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 14px 16px; font-weight: 600; }
+  .qb li small { display: block; font-weight: 400; color: #cfdcf0; font-size: 14px; margin-top: 2px; }
+  .qb .tag { display: inline-block; background: #F2B544; color: #1b2430; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 3px 12px; margin-bottom: 14px; }
+
   footer { background: #0f1b2b; color: #b8c4d6; padding: 36px 0; font-size: 15px; }
   footer a { color: #fff; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; }
-  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } h1 { font-size: 36px; } .top a { display: none; } }
+
+  .lb { position: fixed; inset: 0; z-index: 100; background: rgba(8,14,22,.94); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 56px 64px 20px; }
+  .lb.open { display: flex; }
+  .lb img { max-width: 100%; max-height: calc(100vh - 130px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #fff; opacity: 0; transition: opacity .2s; }
+  .lb img.ready { opacity: 1; }
+  .lb .cap { color: #e6edf6; margin-top: 14px; font-size: 15px; text-align: center; }
+  .lb .count { color: #93a3b8; font-size: 13px; margin-inline-start: 10px; }
+  .lb button { position: absolute; border: 0; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; border-radius: 50%; width: 46px; height: 46px; font-size: 22px; line-height: 1; }
+  .lb button:hover { background: rgba(255,255,255,.25); }
+  .lb .x { top: 12px; inset-inline-end: 14px; }
+  .lb .prev, .lb .next { top: 50%; transform: translateY(-50%); }
+  .lb .prev { left: 12px; } .lb .next { right: 12px; }
+  .lb .open-full { position: absolute; top: 22px; inset-inline-start: 18px; color: #b8c4d6; font-size: 14px; }
+  body.locked { overflow: hidden; }
+
+  @media (max-width: 860px) { .hero-grid, .qb .wrap { grid-template-columns: 1fr; } h1 { font-size: 34px; } .links { display: none; } .gallery, .qb ul { grid-template-columns: 1fr; }
+                              .lb { padding: 56px 8px 16px; } .lb .prev, .lb .next { top: auto; bottom: 14px; transform: none; } }
 </style>
 </head>
 <body>
-<header class="hero">
+<nav class="bar">
   <div class="wrap">
-    <div class="top">
-      <img src="icon.png" alt="">
-      <b>Quantum POS</b>
-      <a href="#features">Features</a><a href="#windows">Windows</a><a href="#web">Web access</a><a href="#screens">Screens</a><a href="#ar">العربية</a>
+    <img src="icon.png" alt="">
+    <b data-t="brand">Quantum POS</b>
+    <div class="links">
+      <a href="#features" data-t="nav_features">Features</a>
+      <a href="#windows" data-t="nav_windows">Windows</a>
+      <a href="#web" data-t="nav_web">Web access</a>
+      <a href="#screens" data-t="nav_screens">Screens</a>
+      <a href="#download" data-t="nav_download">Download</a>
+      <a href="#quantum-billing" data-t="nav_qb">Quantum Billing</a>
     </div>
-    <div class="hero-grid">
-      <div>
-        <h1>A free point of sale that works offline</h1>
-        <p class="lead">Sell, scan barcodes, print receipts and keep your stock, customers and accounts on your Windows computer or Android phone, with no internet and no subscription. Open the whole app from another computer's browser over the same Wi-Fi.</p>
-        <div class="btns">
-          <a class="btn" href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe">Download for Windows</a>
-          <a class="btn" href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos">Get it on Google Play</a>
-          <a class="btn ghost" href="https://github.com/codejq/quantum-pos-offline">Source code</a>
-        </div>
+    <button class="lang" id="lang" lang="ar">العربية</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill" data-t="pill">Windows and Android · six languages</span>
+      <h1 data-t="h1">A free point of sale that works offline</h1>
+      <p class="lead" data-t="lead">Sell, scan barcodes, print receipts and keep your stock, customers and accounts on your Windows computer or Android phone, with no internet and no subscription. Open the whole app from another computer's browser over the same Wi-Fi.</p>
+      <div class="btns">
+        <a class="btn" href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe" data-t="btn_win">Download for Windows</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos" data-t="btn_play">Get it on Google Play</a>
+        <a class="btn ghost" href="https://github.com/codejq/quantum-pos-offline" data-t="btn_src">Source code</a>
       </div>
-      <a href="screenshots/web/02-sell.png"><img class="hero-shot" src="screenshots/web/small/02-sell.jpg" alt="Selling from the browser"></a>
+      <ul class="facts">
+        <li data-t="fact1">Free, no subscription</li>
+        <li data-t="fact2">Works with no internet</li>
+        <li data-t="fact3">ZATCA Phase 1 and 2</li>
+      </ul>
     </div>
+    <div id="hero-shot"></div>
   </div>
 </header>
 
 <section id="features">
   <div class="wrap">
-    <h2>Everything a small shop needs</h2>
-    <p class="sub">All data stays in one file on your computer or phone. Nothing is sent anywhere unless you choose to: email, WhatsApp, ZATCA, a backup, or an update check on Windows.</p>
-    <div class="features">
-      <div class="feature"><i style="background:#1565C0"></i><h3>Fast selling</h3><p>Tap products or scan barcodes with the camera or a USB/Bluetooth scanner. Discounts, service charge, cash, card, transfer or credit, and change.</p></div>
-      <div class="feature"><i style="background:#5E35B1"></i><h3>Receipts and invoices</h3><p>PDF receipts for 58 mm or 80 mm, and a full A4 invoice with your logo and the customer's details. Print, or send by WhatsApp or email. Void with stock returned.</p></div>
-      <div class="feature"><i style="background:#7B1FA2"></i><h3>Appointments and staff</h3><p>Book customers with a staff member, send confirmations by WhatsApp or email and WhatsApp reminders, and see each staff member's commission by week or month.</p></div>
-      <div class="feature"><i style="background:#00897B"></i><h3>Stock</h3><p>Products, categories, units, cost and sale prices, low-stock alerts, and Excel or CSV import and export.</p></div>
-      <div class="feature"><i style="background:#0288D1"></i><h3>Customers and suppliers</h3><p>Sales on credit, payments received and made, balances and full statements.</p></div>
-      <div class="feature"><i style="background:#EF6C00"></i><h3>Purchases and expenses</h3><p>Purchases add stock and can update cost prices. Expenses by category.</p></div>
-      <div class="feature"><i style="background:#2E7D32"></i><h3>Reports</h3><p>Financial summary, sales, profit by product, tax (VAT), expenses, purchases, customer and supplier balances, inventory valuation and staff commissions, each with a PDF.</p></div>
-      <div class="feature"><i style="background:#00838F"></i><h3>Web access</h3><p>Use the whole app from a computer's browser on the same Wi-Fi, protected by a PIN shown on the phone.</p></div>
-      <div class="feature"><i style="background:#2E7D32"></i><h3>ZATCA e-invoicing</h3><p>Saudi Phase 1 QR codes, and Phase 2: invoices signed on the device and reported to Fatoora, by hand or automatically.</p></div>
-      <div class="feature"><i style="background:#546E7A"></i><h3>Six languages</h3><p>English, Arabic (right-to-left), Spanish, French, Italian and Chinese. Taxes inclusive or exclusive, any currency.</p></div>
-    </div>
+    <h2 data-t="feat_h">Everything a small shop needs</h2>
+    <p class="sub" data-t="feat_sub">All data stays in one file on your computer or phone. Nothing is sent anywhere unless you choose to: email, WhatsApp, ZATCA, a backup, or an update check on Windows.</p>
+    <div class="features" id="features-list"></div>
   </div>
 </section>
 
-<section id="windows">
+<section id="windows" class="alt">
   <div class="wrap">
-    <h2>On Windows</h2>
-    <p class="sub">The same app on a Windows 10 or 11 PC (64-bit), at the counter with a USB barcode scanner and a receipt printer. No admin rights are needed to install it.</p>
+    <h2 data-t="win_h">On Windows</h2>
+    <p class="sub" data-t="win_sub">The same app on a Windows 10 or 11 PC (64-bit), at the counter with a USB barcode scanner and a receipt printer. No admin rights are needed to install it.</p>
     <ol class="steps">
-      <li>Download <a href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe"><b>quantum-pos-setup.exe</b></a> and run it. If Windows SmartScreen warns about an unknown app, choose <b>More info</b>, then <b>Run anyway</b>.</li>
-      <li>Open <b>Quantum POS</b> from the Start menu. A USB scanner types the barcode into the search box, and the item is added.</li>
-      <li>New versions are offered in the app (Settings, then <b>Check for updates</b>). Updates and reinstalls only replace the program; your sales and products stay in <code>%APPDATA%\QuantumPOS</code>.</li>
+      <li data-t="win_1"></li>
+      <li data-t="win_2"></li>
+      <li data-t="win_3"></li>
     </ol>
-    <p class="sub" style="margin-top:20px">Prefer no installer? Download the <a href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-windows.zip">zip</a>, unzip it and run <code>quantum_pos.exe</code>.</p>
+    <p class="note" data-t="win_zip"></p>
   </div>
 </section>
 
-<section id="web" class="alt">
+<section id="web">
   <div class="wrap">
-    <h2>The whole app in your browser</h2>
-    <p class="sub">Turn on <b>Web access</b> on the phone or the Windows PC and open the address it shows on any computer on the same Wi-Fi. Sell at a bigger screen, manage products with Excel, and check your reports, while the data stays on the device that runs the app.</p>
+    <h2 data-t="web_h">The whole app in your browser</h2>
+    <p class="sub" data-t="web_sub"></p>
     <ol class="steps">
-      <li>On the phone, open <b>Web access</b> from the home screen and turn it on.</li>
-      <li>On the computer, type the address shown, for example <code>http://192.168.1.5:8080</code>.</li>
-      <li>Enter the 6-digit PIN from the phone. A new PIN is made every time.</li>
+      <li data-t="web_1"></li>
+      <li data-t="web_2"></li>
+      <li data-t="web_3"></li>
     </ol>
     <div style="height:28px"></div>
+    <p class="sub" data-t="web_shots">Click a picture to enlarge it.</p>
     <div class="gallery" id="web-gallery"></div>
   </div>
 </section>
 
-<section id="screens">
+<section id="screens" class="alt">
   <div class="wrap">
-    <h2>On the phone</h2>
-    <p class="sub">Built for one-handed use at the counter, in light blue with large touch targets.</p>
+    <h2 data-t="phone_h">On the phone</h2>
+    <p class="sub" data-t="phone_sub">Built for one-handed use at the counter, in light blue with large touch targets.</p>
     <div class="phones" id="phone-gallery"></div>
   </div>
 </section>
 
-<section id="ar" class="alt ar" dir="rtl">
+<section id="download">
   <div class="wrap">
-    <h2>كوانتم نقاط البيع</h2>
-    <p class="sub">نقطة بيع مجانية تعمل بدون إنترنت على ويندوز وأندرويد: البيع ومسح الباركود والفواتير والمخزون والعملاء والموردون والمشتريات والمصروفات والتقارير، مع الفوترة الإلكترونية لهيئة الزكاة والضريبة والجمارك (المرحلة الأولى والثانية).</p>
-    <ol class="steps">
-      <li>شغّل <b>الوصول عبر المتصفح</b> من الشاشة الرئيسية في الهاتف.</li>
-      <li>افتح العنوان الظاهر على الهاتف من متصفح الكمبيوتر على نفس شبكة الواي فاي.</li>
-      <li>أدخل الرمز السري المكوّن من 6 أرقام، واستخدم التطبيق كاملاً من الكمبيوتر.</li>
-    </ol>
-    <div class="btns" style="margin-top:24px">
-      <a class="btn" style="background:var(--blue);color:#fff" href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe">تنزيل نسخة ويندوز</a>
-      <a class="btn" style="border:1px solid var(--line)" href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos">التطبيق على Google Play</a>
+    <h2 data-t="dl_h">Download</h2>
+    <p class="sub" data-t="dl_sub">The latest version, free.</p>
+    <div class="dl">
+      <a href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe"><b data-t="dl_setup">Windows installer</b><span data-t="dl_setup_d"></span></a>
+      <a href="https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-windows.zip"><b data-t="dl_zip">Windows, no install</b><span data-t="dl_zip_d"></span></a>
+      <a href="https://play.google.com/store/apps/details?id=com.quantumbilling.pos"><b data-t="dl_play">Google Play</b><span data-t="dl_play_d"></span></a>
+      <a href="https://github.com/codejq/quantum-pos-offline/releases"><b data-t="dl_all">All versions</b><span data-t="dl_all_d"></span></a>
     </div>
-    <p class="sub" style="margin-top:16px">التحديثات وإعادة التثبيت على ويندوز تستبدل البرنامج فقط، وتبقى بياناتك في <code dir="ltr">%APPDATA%\QuantumPOS</code>.</p>
+  </div>
+</section>
+
+<section id="faq" class="alt">
+  <div class="wrap">
+    <h2 data-t="faq_h">Questions and answers</h2>
+    <div id="faq-list"></div>
+  </div>
+</section>
+
+<section id="quantum-billing" class="qb">
+  <div class="wrap">
+    <div>
+      <span class="tag" data-t="qb_tag">From the same team</span>
+      <h2 data-t="qb_h">Growing beyond one shop? Try Quantum Billing</h2>
+      <p class="sub" data-t="qb_sub"></p>
+      <div class="btns"><a class="btn" data-href="qb" href="https://www.quantum-billing.com/en" data-t="qb_btn">Visit Quantum Billing</a></div>
+    </div>
+    <ul>
+      <li data-t="qb_1"></li>
+      <li data-t="qb_2"></li>
+      <li data-t="qb_3"></li>
+      <li data-t="qb_4"></li>
+    </ul>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <div>Quantum POS: Point of Sale, by Quantum Billing, LLC (Google Play developer quantum-billing.com).<br>Need branches, accounting or more users? See <a href="https://www.quantum-billing.com/en">Quantum Billing</a> · <a href="https://www.quantum-billing.com/ar/">كوانتم بيلنج</a>.</div>
-    <div><a href="privacy.html">Privacy policy</a> · <a href="https://github.com/codejq/quantum-pos-offline">Source code</a> · <a href="mailto:mali@qb-solutions.us">mali@qb-solutions.us</a></div>
+    <div><span data-t="foot1">Quantum POS: Point of Sale, by Quantum Billing, LLC (Google Play developer quantum-billing.com).</span><br><span data-t="foot2"></span></div>
+    <div><a href="privacy.html" data-t="foot_privacy">Privacy policy</a> · <a href="https://github.com/codejq/quantum-pos-offline" data-t="btn_src">Source code</a> · <a href="mailto:mali@qb-solutions.us">mali@qb-solutions.us</a></div>
   </div>
 </footer>
 
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Image viewer">
+  <a class="open-full" id="lb-full" target="_blank" rel="noopener" data-t="lb_full">Open full size</a>
+  <button class="x" id="lb-x" aria-label="Close">✕</button>
+  <button class="prev" id="lb-prev" aria-label="Previous">‹</button>
+  <img id="lb-img" alt="">
+  <div class="cap"><span id="lb-cap"></span><span class="count" id="lb-count"></span></div>
+  <button class="next" id="lb-next" aria-label="Next">›</button>
+</div>
+
 <script>
-// Screenshot lists: [file, caption]. Small copies show here; each links to the full-size image.
-const web = [
-  ['02-sell', 'New sale'], ['01-home', 'Home'], ['03-invoices', 'Sales invoices'], ['04-invoice', 'Invoice'],
-  ['05-products', 'Products'], ['06-customers', 'Customers'], ['07-customer', 'Customer statement'], ['08-suppliers', 'Suppliers'],
-  ['09-purchases', 'Purchases'], ['10-new-purchase', 'New purchase'], ['11-expenses', 'Expenses'], ['12-reports', 'Reports'], ['13-settings', 'Settings'],
+const SETUP = 'https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-setup.exe';
+const ZIP = 'https://github.com/codejq/quantum-pos-offline/releases/latest/download/quantum-pos-windows.zip';
+// Every text on the page in English and Arabic: key -> [English, Arabic].
+const T = {
+  brand: ['Quantum POS', 'كوانتم نقاط البيع'],
+  nav_features: ['Features', 'المزايا'], nav_windows: ['Windows', 'ويندوز'], nav_web: ['Web access', 'الوصول عبر المتصفح'],
+  nav_screens: ['Screens', 'الشاشات'], nav_download: ['Download', 'التنزيل'], nav_qb: ['Quantum Billing', 'كوانتم بيلنج'],
+  pill: ['Windows and Android · six languages', 'ويندوز وأندرويد · ست لغات'],
+  h1: ['A free point of sale that works offline', 'نقطة بيع مجانية تعمل بدون إنترنت'],
+  lead: ["Sell, scan barcodes, print receipts and keep your stock, customers and accounts on your Windows computer or Android phone, with no internet and no subscription. Open the whole app from another computer's browser over the same Wi-Fi.",
+         'بِع وامسح الباركود واطبع الإيصالات، واحفظ مخزونك وعملاءك وحساباتك على كمبيوتر ويندوز أو جوال أندرويد، بدون إنترنت وبدون اشتراك. وافتح التطبيق كاملاً من متصفح كمبيوتر آخر على نفس شبكة الواي فاي.'],
+  btn_win: ['Download for Windows', 'تنزيل نسخة ويندوز'], btn_play: ['Get it on Google Play', 'حمّله من Google Play'], btn_src: ['Source code', 'الشيفرة المصدرية'],
+  fact1: ['Free, no subscription', 'مجاني بدون اشتراك'], fact2: ['Works with no internet', 'يعمل بدون إنترنت'], fact3: ['ZATCA Phase 1 and 2', 'زاتكا: المرحلة الأولى والثانية'],
+  feat_h: ['Everything a small shop needs', 'كل ما يحتاجه المتجر الصغير'],
+  feat_sub: ['All data stays in one file on your computer or phone. Nothing is sent anywhere unless you choose to: email, WhatsApp, ZATCA, a backup, or an update check on Windows.',
+             'كل البيانات في ملف واحد على الكمبيوتر أو الجوال. لا يُرسل شيء إلى أي مكان إلا عندما تختار أنت: البريد الإلكتروني، أو واتساب، أو زاتكا، أو نسخة احتياطية، أو البحث عن تحديث في ويندوز.'],
+  win_h: ['On Windows', 'على ويندوز'],
+  win_sub: ['The same app on a Windows 10 or 11 PC (64-bit), at the counter with a USB barcode scanner and a receipt printer. No admin rights are needed to install it.',
+            'التطبيق نفسه على كمبيوتر بنظام ويندوز 10 أو 11 (64 بت)، عند الكاشير مع قارئ باركود USB وطابعة إيصالات. لا يحتاج التثبيت إلى صلاحيات المسؤول.'],
+  win_1: [`Download <a href="${SETUP}"><b>quantum-pos-setup.exe</b></a> and run it. If Windows SmartScreen warns about an unknown app, choose <b>More info</b>, then <b>Run anyway</b>.`,
+          `نزّل <a href="${SETUP}"><b>quantum-pos-setup.exe</b></a> وشغّله. إذا ظهر تحذير SmartScreen عن تطبيق غير معروف، اختر <b>More info</b> (مزيد من المعلومات) ثم <b>Run anyway</b> (التشغيل على أي حال).`],
+  win_2: ['Open <b>Quantum POS</b> from the Start menu. A USB scanner types the barcode into the search box, and the item is added.',
+          'افتح <b>Quantum POS</b> من قائمة ابدأ. قارئ الباركود USB يكتب الرمز في مربع البحث، فيُضاف الصنف.'],
+  win_3: ['New versions are offered in the app (Settings, then <b>Check for updates</b>). Updates and reinstalls only replace the program; your sales and products stay in <code>%APPDATA%\\QuantumPOS</code>.',
+          'يعرض التطبيق الإصدارات الجديدة (الإعدادات ثم <b>التحقق من التحديثات</b>). التحديث وإعادة التثبيت يستبدلان البرنامج فقط، وتبقى مبيعاتك ومنتجاتك في <code>%APPDATA%\\QuantumPOS</code>.'],
+  win_zip: [`Prefer no installer? Download the <a href="${ZIP}">zip</a>, unzip it and run <code>quantum_pos.exe</code>.`,
+            `تفضّل بدون تثبيت؟ نزّل <a href="${ZIP}">الملف المضغوط</a> وفك ضغطه وشغّل <code>quantum_pos.exe</code>.`],
+  web_h: ['The whole app in your browser', 'التطبيق كاملاً في متصفحك'],
+  web_sub: ['Turn on <b>Web access</b> on the phone or the Windows PC and open the address it shows on any computer on the same Wi-Fi. Sell at a bigger screen, manage products with Excel, and check your reports, while the data stays on the device that runs the app.',
+            'شغّل <b>الوصول عبر المتصفح</b> على الجوال أو كمبيوتر ويندوز، ثم افتح العنوان الظاهر من أي كمبيوتر على نفس شبكة الواي فاي. بِع على شاشة أكبر، وأدر المنتجات عبر Excel، وراجع تقاريرك، بينما تبقى البيانات على الجهاز الذي يعمل عليه التطبيق.'],
+  web_1: ['On the phone, open <b>Web access</b> from the home screen and turn it on.', 'في الجوال افتح <b>الوصول عبر المتصفح</b> من الشاشة الرئيسية وشغّله.'],
+  web_2: ['On the computer, type the address shown, for example <code>http://192.168.1.5:8080</code>.', 'في الكمبيوتر اكتب العنوان الظاهر، مثل <code>http://192.168.1.5:8080</code>.'],
+  web_3: ['Enter the 6-digit PIN from the phone. A new PIN is made every time.', 'أدخل الرمز السري المكوّن من 6 أرقام الظاهر في الجوال. يتغير الرمز في كل مرة.'],
+  web_shots: ['Click a picture to enlarge it.', 'اضغط على أي صورة لتكبيرها.'],
+  phone_h: ['On the phone', 'على الجوال'],
+  phone_sub: ['Built for one-handed use at the counter, in light blue with large touch targets.', 'مصمم للاستخدام بيد واحدة عند الكاشير، بألوان زرقاء فاتحة وأزرار كبيرة سهلة اللمس.'],
+  dl_h: ['Download', 'التنزيل'], dl_sub: ['The latest version, free.', 'أحدث إصدار، مجاناً.'],
+  dl_setup: ['Windows installer', 'مثبّت ويندوز'],
+  dl_setup_d: ['Installs or updates the app. Your data is always kept.', 'يثبّت التطبيق أو يحدّثه مع الحفاظ على بياناتك دائماً.'],
+  dl_zip: ['Windows, no install', 'ويندوز بدون تثبيت'], dl_zip_d: ['Unzip and run quantum_pos.exe.', 'فك الضغط وشغّل quantum_pos.exe.'],
+  dl_play: ['Google Play', 'Google Play'], dl_play_d: ['For Android phones and tablets, with automatic updates.', 'لجوالات وأجهزة أندرويد اللوحية، مع تحديثات تلقائية.'],
+  dl_all: ['All versions', 'كل الإصدارات'], dl_all_d: ['Earlier releases and what changed in each one.', 'الإصدارات السابقة وما تغيّر في كل منها.'],
+  faq_h: ['Questions and answers', 'أسئلة وأجوبة'],
+  qb_tag: ['From the same team', 'من نفس الفريق'],
+  qb_h: ['Growing beyond one shop? Try Quantum Billing', 'متجرك يكبر؟ جرّب كوانتم بيلنج'],
+  qb_sub: ['Quantum POS is made for one shop. When you need branches, full accounting, more users and more reports, Quantum Billing is the complete system from the team behind this app.',
+           'كوانتم نقاط البيع مصمم لمتجر واحد. وعندما تحتاج فروعاً ومحاسبة كاملة ومستخدمين أكثر وتقارير أكثر، فإن كوانتم بيلنج هو النظام المتكامل من الفريق نفسه الذي صنع هذا التطبيق.'],
+  qb_btn: ['Visit Quantum Billing', 'زيارة كوانتم بيلنج'],
+  qb_1: ['Branches<small>Several shops in one system</small>', 'الفروع<small>عدة متاجر في نظام واحد</small>'],
+  qb_2: ['Full accounting<small>Accounts, journals and financial statements</small>', 'محاسبة كاملة<small>الحسابات والقيود والقوائم المالية</small>'],
+  qb_3: ['More users<small>Each employee with their own login and rights</small>', 'مستخدمون أكثر<small>لكل موظف دخوله وصلاحياته</small>'],
+  qb_4: ['More reports<small>For managers, accountants and owners</small>', 'تقارير أكثر<small>للمديرين والمحاسبين والملاك</small>'],
+  foot1: ['Quantum POS: Point of Sale, by Quantum Billing, LLC (Google Play developer quantum-billing.com).', 'كوانتم نقاط البيع (Quantum POS)، من شركة Quantum Billing, LLC (المطوّر على Google Play: quantum-billing.com).'],
+  foot2: ['Need branches, accounting or more users? See <a href="https://www.quantum-billing.com/en">Quantum Billing</a>.', 'تحتاج فروعاً ومحاسبة ومستخدمين أكثر؟ اطّلع على <a href="https://www.quantum-billing.com/ar/">كوانتم بيلنج</a>.'],
+  foot_privacy: ['Privacy policy', 'سياسة الخصوصية'],
+  lb_full: ['Open full size', 'فتح بالحجم الكامل'],
+};
+// [colour, English title, English text, Arabic title, Arabic text]
+const FEATURES = [
+  ['#1565C0', 'Fast selling', 'Tap products or scan barcodes with the camera or a USB/Bluetooth scanner. Discounts, service charge, cash, card, transfer or credit, and change.',
+   'بيع سريع', 'اضغط على المنتجات أو امسح الباركود بالكاميرا أو بقارئ USB أو بلوتوث. خصومات ورسوم خدمة، ودفع نقدي أو بطاقة أو تحويل أو آجل، مع حساب الباقي.'],
+  ['#5E35B1', 'Receipts and invoices', "PDF receipts for 58 mm or 80 mm, and a full A4 invoice with your logo and the customer's details. Print, or send by WhatsApp or email. Void with stock returned.",
+   'الإيصالات والفواتير', 'إيصالات PDF بعرض 58 أو 80 مم، وفاتورة A4 كاملة بشعارك وبيانات العميل. اطبعها أو أرسلها عبر واتساب أو البريد الإلكتروني. إلغاء الفاتورة يعيد المخزون.'],
+  ['#7B1FA2', 'Appointments and staff', "Book customers with a staff member, send confirmations by WhatsApp or email and WhatsApp reminders, and see each staff member's commission by week or month.",
+   'المواعيد والموظفون', 'احجز للعملاء مع موظف، وأرسل التأكيد عبر واتساب أو البريد وتذكيرات واتساب، واعرف عمولة كل موظف أسبوعياً أو شهرياً.'],
+  ['#00897B', 'Stock', 'Products, categories, units, cost and sale prices, low-stock alerts, and Excel or CSV import and export.',
+   'المخزون', 'المنتجات والتصنيفات والوحدات وأسعار التكلفة والبيع، وتنبيهات انخفاض المخزون، والاستيراد والتصدير عبر Excel أو CSV.'],
+  ['#0288D1', 'Customers and suppliers', 'Sales on credit, payments received and made, balances and full statements.',
+   'العملاء والموردون', 'البيع الآجل، والمقبوضات والمدفوعات، والأرصدة وكشوف الحساب الكاملة.'],
+  ['#EF6C00', 'Purchases and expenses', 'Purchases add stock and can update cost prices. Expenses by category.',
+   'المشتريات والمصروفات', 'المشتريات تضيف إلى المخزون ويمكنها تحديث أسعار التكلفة. والمصروفات حسب التصنيف.'],
+  ['#2E7D32', 'Reports', 'Financial summary, sales, profit by product, tax (VAT), expenses, purchases, customer and supplier balances, inventory valuation and staff commissions, each with a PDF.',
+   'التقارير', 'الملخص المالي، والمبيعات، والربح لكل منتج، وضريبة القيمة المضافة، والمصروفات، والمشتريات، وأرصدة العملاء والموردين، وتقييم المخزون، وعمولات الموظفين، ولكل منها ملف PDF.'],
+  ['#00838F', 'Web access', "Use the whole app from a computer's browser on the same Wi-Fi, protected by a PIN shown on the phone.",
+   'الوصول عبر المتصفح', 'استخدم التطبيق كاملاً من متصفح كمبيوتر على نفس شبكة الواي فاي، محمياً برمز سري يظهر في الجوال.'],
+  ['#1B8A5A', 'ZATCA e-invoicing', 'Saudi Phase 1 QR codes, and Phase 2: invoices signed on the device and reported to Fatoora, by hand or automatically.',
+   'الفوترة الإلكترونية (زاتكا)', 'رمز QR للمرحلة الأولى، والمرحلة الثانية: فواتير تُوقَّع على الجهاز وتُبلَّغ إلى منصة فاتورة يدوياً أو تلقائياً.'],
+  ['#546E7A', 'Six languages', 'English, Arabic (right-to-left), Spanish, French, Italian and Chinese. Taxes inclusive or exclusive, any currency.',
+   'ست لغات', 'الإنجليزية والعربية (من اليمين إلى اليسار) والإسبانية والفرنسية والإيطالية والصينية. ضريبة شاملة أو غير شاملة، وأي عملة.'],
 ];
-const phone = [
-  ['02-home', 'Home'], ['03-checkout', 'Checkout with discount and service'], ['04-invoice-zatca', 'Invoice reported to ZATCA'],
-  ['05-products', 'Products'], ['06-web-access', 'Web access: address and PIN'], ['01-welcome', 'First start'],
+const FAQ = [
+  ['Is it really free?', 'Yes. Quantum POS is free on Windows and Android, with no subscription and no ads.',
+   'هل هو مجاني فعلاً؟', 'نعم. كوانتم نقاط البيع مجاني على ويندوز وأندرويد، بدون اشتراك وبدون إعلانات.'],
+  ['Does it need the internet?', 'No. Selling, stock and reports all work offline. The internet is only used when you choose to: email, WhatsApp, ZATCA reporting or a Windows update check.',
+   'هل يحتاج إلى إنترنت؟', 'لا. البيع والمخزون والتقارير كلها تعمل بدون إنترنت. يُستخدم الإنترنت فقط عندما تختار أنت: البريد الإلكتروني، أو واتساب، أو الإبلاغ لزاتكا، أو البحث عن تحديث في ويندوز.'],
+  ['Where is my data kept?', 'In one database file on your device. On Windows it is in %APPDATA%\\QuantumPOS, so installing, updating or uninstalling the program never touches it.',
+   'أين تُحفظ بياناتي؟', 'في ملف قاعدة بيانات واحد على جهازك. في ويندوز يكون في %APPDATA%\\QuantumPOS، فلا يمسه تثبيت البرنامج أو تحديثه أو إزالته.'],
+  ['Which barcode scanners and printers work?', 'Any USB or Bluetooth scanner that types like a keyboard, or the phone camera. Receipts are PDFs for 58 mm or 80 mm printers, and invoices are A4.',
+   'ما قارئات الباركود والطابعات المدعومة؟', 'أي قارئ USB أو بلوتوث يكتب مثل لوحة المفاتيح، أو كاميرا الجوال. الإيصالات ملفات PDF لطابعات 58 أو 80 مم، والفواتير بمقاس A4.'],
+  ['Does it support ZATCA e-invoicing?', 'Yes. Phase 1 QR codes on every invoice, and Phase 2: invoices are signed on the device and reported to the Fatoora platform, by hand or automatically.',
+   'هل يدعم الفوترة الإلكترونية لزاتكا؟', 'نعم. رمز QR للمرحلة الأولى على كل فاتورة، وفي المرحلة الثانية تُوقَّع الفواتير على الجهاز وتُبلَّغ إلى منصة فاتورة يدوياً أو تلقائياً.'],
+  ['Can more than one person use it?', 'Yes, on the same network: turn on Web access and other computers can use the whole app in their browser with the PIN. For branches and many users, see Quantum Billing.',
+   'هل يمكن أن يستخدمه أكثر من شخص؟', 'نعم، على نفس الشبكة: شغّل الوصول عبر المتصفح وتستطيع أجهزة الكمبيوتر الأخرى استخدام التطبيق كاملاً من المتصفح بالرمز السري. للفروع والمستخدمين الكثيرين اطّلع على كوانتم بيلنج.'],
 ];
+// [file, English caption, Arabic caption]
+const WEB = [
+  ['02-sell', 'New sale', 'بيع جديد'], ['01-home', 'Home', 'الرئيسية'], ['03-invoices', 'Sales invoices', 'فواتير المبيعات'], ['04-invoice', 'Invoice', 'الفاتورة'],
+  ['05-products', 'Products', 'المنتجات'], ['06-customers', 'Customers', 'العملاء'], ['07-customer', 'Customer statement', 'كشف حساب عميل'], ['08-suppliers', 'Suppliers', 'الموردون'],
+  ['09-purchases', 'Purchases', 'المشتريات'], ['10-new-purchase', 'New purchase', 'شراء جديد'], ['11-expenses', 'Expenses', 'المصروفات'], ['12-reports', 'Reports', 'التقارير'], ['13-settings', 'Settings', 'الإعدادات'],
+];
+const PHONE = [
+  ['02-home', 'Home', 'الرئيسية'], ['03-checkout', 'Checkout with discount and service', 'الدفع مع الخصم ورسوم الخدمة'], ['04-invoice-zatca', 'Invoice reported to ZATCA', 'فاتورة مُبلَّغة إلى زاتكا'],
+  ['05-products', 'Products', 'المنتجات'], ['06-web-access', 'Web access: address and PIN', 'الوصول عبر المتصفح: العنوان والرمز السري'], ['01-welcome', 'First start', 'التشغيل الأول'],
+];
+
 const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs); e.append(...kids); return e; };
-document.getElementById('web-gallery').append(...web.map(([f, c]) => el('figure', {},
-  el('a', { href: 'screenshots/web/' + f + '.png' }, el('img', { src: 'screenshots/web/small/' + f + '.jpg', alt: c, loading: 'lazy' })),
-  el('figcaption', {}, c, el('a', { href: 'screenshots/web/' + f + '.png' }, '4K')))));
-document.getElementById('phone-gallery').append(...phone.map(([f, c]) => el('figure', {},
-  el('a', { href: 'screenshots/app/' + f + '.png' }, el('img', { src: 'screenshots/app/small/' + f + '.jpg', alt: c, loading: 'lazy' })),
-  el('figcaption', {}, c))));
-if (!phone.length) document.getElementById('screens').hidden = true;
+// A picture: small JPG copy on the page, the full PNG opens in the viewer.
+const pic = (dir, f, c, extra) => el('figure', {},
+  el('a', { href: dir + f + '.png', className: 'zoom', title: c }, el('img', { src: dir + 'small/' + f + '.jpg', alt: c, loading: 'lazy' })),
+  el('figcaption', { dir: 'auto' }, c, ...(extra || [])));
+
+let lang = 'en';
+function setLang(l, remember) {
+  lang = l; const ar = l === 'ar', i = ar ? 1 : 0;
+  document.documentElement.lang = l; document.documentElement.dir = ar ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => { const v = T[e.dataset.t]; if (v) e.innerHTML = v[i]; });
+  document.querySelectorAll('[data-href=qb]').forEach(a => { a.href = ar ? 'https://www.quantum-billing.com/ar/' : 'https://www.quantum-billing.com/en'; });
+  const btn = document.getElementById('lang');
+  btn.textContent = ar ? 'English' : 'العربية'; btn.lang = ar ? 'en' : 'ar';
+  document.title = ar ? 'كوانتم نقاط البيع: نقطة بيع مجانية تعمل بدون إنترنت لويندوز وأندرويد' : 'Quantum POS: free offline point of sale for Windows and Android';
+  document.getElementById('features-list').replaceChildren(...FEATURES.map(f =>
+    el('div', { className: 'feature' }, el('i', { style: 'background:' + f[0] }), el('h3', { textContent: f[ar ? 3 : 1] }), el('p', { textContent: f[ar ? 4 : 2] }))));
+  document.getElementById('faq-list').replaceChildren(...FAQ.map(q =>
+    el('details', {}, el('summary', { textContent: q[ar ? 2 : 0] }), el('p', { textContent: q[ar ? 3 : 1] }))));
+  document.getElementById('web-gallery').replaceChildren(...WEB.map(([f, en, a]) =>
+    pic('screenshots/web/', f, ar ? a : en, [el('a', { href: 'screenshots/web/' + f + '.png', target: '_blank', rel: 'noopener', textContent: '4K' })])));
+  document.getElementById('phone-gallery').replaceChildren(...PHONE.map(([f, en, a]) => pic('screenshots/app/', f, ar ? a : en)));
+  document.getElementById('hero-shot').replaceChildren(
+    el('a', { href: 'screenshots/web/02-sell.png', className: 'zoom', title: ar ? 'البيع من المتصفح' : 'Selling from the browser' },
+      el('img', { className: 'hero-shot', src: 'screenshots/web/small/02-sell.jpg', alt: ar ? 'البيع من المتصفح' : 'Selling from the browser' })));
+  if (remember) { try { localStorage.setItem('qp_lang', l); } catch (e) {} history.replaceState(null, '', '?lang=' + l + location.hash); }
+}
+document.getElementById('lang').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar', true));
+
+// Image viewer: any a.zoom opens here; arrows move within the same gallery.
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img');
+let items = [], at = 0, lastFocus = null;
+function render() {
+  const a = items[at]; lbImg.classList.remove('ready');
+  lbImg.src = a.href; lbImg.alt = a.title;
+  document.getElementById('lb-cap').textContent = a.title;
+  document.getElementById('lb-count').textContent = items.length > 1 ? `${at + 1} / ${items.length}` : '';
+  document.getElementById('lb-full').href = a.href;
+  const many = items.length > 1;
+  document.getElementById('lb-prev').hidden = document.getElementById('lb-next').hidden = !many;
+  if (many) [1, -1].forEach(d => { new Image().src = items[(at + d + items.length) % items.length].href; });
+}
+lbImg.addEventListener('load', () => lbImg.classList.add('ready'));
+function openLb(a) {
+  const group = a.closest('.gallery, .phones') || a.parentElement;
+  items = [...group.querySelectorAll('a.zoom')]; at = items.indexOf(a);
+  lastFocus = document.activeElement; lb.classList.add('open'); document.body.classList.add('locked');
+  render(); document.getElementById('lb-x').focus();
+}
+function closeLb() { lb.classList.remove('open'); document.body.classList.remove('locked'); lbImg.removeAttribute('src'); if (lastFocus) lastFocus.focus(); }
+const step = d => { at = (at + d + items.length) % items.length; render(); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.zoom');
+  if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openLb(a); }
+});
+document.getElementById('lb-x').onclick = closeLb;
+document.getElementById('lb-prev').onclick = () => step(-1);
+document.getElementById('lb-next').onclick = () => step(1);
+lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+document.addEventListener('keydown', e => {
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLb();
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+});
+let sx = null;
+lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+lb.addEventListener('touchend', e => {
+  if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+
+// Language: ?lang=ar (or the old #ar link), then the last choice, then the browser's language.
+const q = location.hash === '#ar' ? 'ar' : new URLSearchParams(location.search).get('lang');
+let saved = null; try { saved = localStorage.getItem('qp_lang'); } catch (e) {}
+setLang(q === 'ar' || q === 'en' ? q : saved || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en'), false);
 </script>
 </body>
 </html>
